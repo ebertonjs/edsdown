@@ -48,6 +48,7 @@ jobs:
           echo "$FFMPEG_TAG ($FFMPEG_COMMIT), LAME 3.100" > ffmpeg-out/ffmpeg-version.txt
       - name: Test files for our ffmpeg (made with the system's full ffmpeg)
         run: |
+          sudo apt-get update -q >/dev/null
           sudo apt-get install -y -q ffmpeg >/dev/null
           mkdir -p ffmpeg-test && cd ffmpeg-test
           F="ffmpeg -hide_banner -loglevel error -y"
