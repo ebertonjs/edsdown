@@ -20,6 +20,7 @@ pub mod limiter;
 pub mod m3u8;
 pub mod manager;
 pub mod model;
+pub mod verify;
 pub mod mux;
 pub mod secret;
 pub mod segments;

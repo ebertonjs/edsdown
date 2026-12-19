@@ -29,6 +29,26 @@ pub struct HlsJob {
     pub connections: u32,
     pub retries: u32,
     pub limiter: Arc<crate::limiter::SpeedLimiter>,
+    /// "Download a part of a video": only the parts of this time (seconds)
+    pub clip: Option<(f64, f64)>,
+}
+
+impl HlsJob {
+    /// The same job, with another part of the video (tests).
+    #[doc(hidden)]
+    pub fn clone_for_test(&self, clip: Option<(f64, f64)>) -> HlsJob {
+        HlsJob {
+            url: self.url.clone(),
+            headers: self.headers.clone(),
+            user_agent: self.user_agent.clone(),
+            output: self.output.clone(),
+            temp_dir: self.temp_dir.clone(),
+            connections: self.connections,
+            retries: self.retries,
+            limiter: self.limiter.clone(),
+            clip,
+        }
+    }
 }
 
 fn decrypt(key: &[u8], iv: &[u8; 16], data: &mut Vec<u8>) -> anyhow::Result<()> {
@@ -84,8 +104,11 @@ async fn fetch_text(shared: &Shared, job: &HlsJob, url: &str) -> anyhow::Result<
     Ok((String::from_utf8_lossy(&b).into_owned(), at))
 }
 
-fn part_file(dir: &Path, i: usize) -> PathBuf {
-    dir.join(format!("{i:06}.part"))
+/// A finished part on the disk, named by its number in the stream (not its
+/// place in the list: "a part of the video" keeps only some of them).
+fn part_file(dir: &Path, seq: u64) -> PathBuf {
+    // "s": not the names of the earlier versions (their place in the list)
+    dir.join(format!("s{seq:06}.part"))
 }
 
 pub async fn run(
@@ -93,7 +116,7 @@ pub async fn run(
     job: HlsJob,
     progress: Arc<Progress>,
     cancel: CancellationToken,
-) -> anyhow::Result<()> {
+) -> anyhow::Result<f64> {
     let job = Arc::new(job);
     // 1. playlist (follow a master playlist to its best quality)
     // the addresses in a list are relative to where it came from in the end
@@ -125,7 +148,16 @@ pub async fn run(
         }
     }
     let keys = Arc::new(keys);
-    let parts = Arc::new(playlist.parts);
+    // a part of the video: only its parts are fetched; `starts_at` is where
+    // the first one kept begins in the whole video (the caller cuts there)
+    let (kept, starts_at) = match job.clip {
+        Some((a, b)) => crate::m3u8::parts_for_clip(playlist.parts, a, b),
+        None => (playlist.parts, 0.0),
+    };
+    if kept.is_empty() {
+        bail!("the part asked for is after the end of the video");
+    }
+    let parts = Arc::new(kept);
 
     // 3. parts, several at a time; finished parts survive pause/resume
     let total = parts.len();
@@ -133,7 +165,7 @@ pub async fn run(
     let mut done_bytes = 0u64;
     let mut done = 0u32;
     for i in 0..total {
-        if let Ok(m) = std::fs::metadata(part_file(&job.temp_dir, i)) {
+        if let Ok(m) = std::fs::metadata(part_file(&job.temp_dir, parts[i].sequence)) {
             done += 1;
             done_bytes += m.len();
         }
@@ -160,7 +192,7 @@ pub async fn run(
                 if i >= parts.len() {
                     return Ok::<(), anyhow::Error>(());
                 }
-                let path = part_file(&job.temp_dir, i);
+                let path = part_file(&job.temp_dir, parts[i].sequence);
                 if path.exists() {
                     continue;
                 }
@@ -230,13 +262,14 @@ pub async fn run(
     };
     let temp_dir = job.temp_dir.clone();
     let output = job.output.clone();
+    let seqs: Vec<u64> = parts.iter().map(|p| p.sequence).collect();
     tokio::task::spawn_blocking(move || -> anyhow::Result<()> {
         let mut out = std::io::BufWriter::new(std::fs::File::create(&output)?);
         if let Some(init) = init {
             out.write_all(&init)?;
         }
-        for i in 0..total {
-            let mut f = std::fs::File::open(part_file(&temp_dir, i))?;
+        for seq in seqs {
+            let mut f = std::fs::File::open(part_file(&temp_dir, seq))?;
             std::io::copy(&mut f, &mut out)?;
         }
         out.flush()?;
@@ -246,5 +279,5 @@ pub async fn run(
     })
     .await??;
     progress.assembling.store(false, Ordering::Relaxed);
-    Ok(())
+    Ok(starts_at)
 }

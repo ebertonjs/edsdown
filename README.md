@@ -20,7 +20,7 @@ Gerenciador de downloads para Windows, escrito em Rust.
 
 ## Telas
 
-Visual escuro e profissional: barra lateral com as visões, categorias, filas e a velocidade total; barra de ferramentas; todos os downloads numa lista ordenável com o progresso em cada linha; e barra de status com velocidade, limitador e navegador.
+Visual "Sinal", claro ou escuro: a velocidade total em destaque com o traço do último minuto; filtros, categorias e filas numa linha de abas; todos os downloads numa lista ordenável com o progresso como uma linha fina em cada linha.
 
 <table>
 <tr>
@@ -29,7 +29,7 @@ Visual escuro e profissional: barra lateral com as visões, categorias, filas e 
 </tr>
 <tr>
 <td align="center"><b>Popup da extensão</b><br><img src="docs/images/popup-extensao.png" alt="Popup da extensão" width="300"></td>
-<td align="center"><b>Remover com confirmação</b><br><img src="docs/images/confirmar-remocao.png" alt="Confirmação ao remover" width="420"></td>
+<td align="center"><b>Baixar só um trecho + checksum</b><br><img src="docs/images/trecho.png" alt="Janela de adicionar com trecho e checksum" width="420"></td>
 </tr>
 </table>
 
@@ -48,7 +48,10 @@ Visual escuro e profissional: barra lateral com as visões, categorias, filas e 
 | Filas e agendamento | Filas, horário de início e desligar o PC ao terminar |
 | Limite de velocidade | Global ou por download |
 | Grabber | Coleta todos os arquivos de uma página |
-| Interface | Tema escuro profissional, lista com progresso por linha, barra lateral e barra de status |
+| Interface | Visual "Sinal" claro ou escuro, velocidade total com traço do último minuto, lista com progresso por linha, atalhos de teclado (F1) |
+| Trecho de vídeo | Baixa só o pedaço entre dois tempos (MP4/WebM, áudio separado e HLS), sem reconverter |
+| Conferência | Checksum MD5/SHA-1/SHA-256/SHA-512 e verificação de ZIP/7z no final |
+| Linha de comando | `EdsDown /d LINK [/p PASTA] [/f NOME] [/a] [/n] [/s] [/q]` |
 | Idiomas | Português, English, Español, Français, Deutsch, Türkçe, Русский, العربية |
 
 ## Instalação

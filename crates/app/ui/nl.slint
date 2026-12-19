@@ -110,19 +110,19 @@ export component Ico inherits Rectangle {
 // The color of a file type.
 export global Kinds {
     pure public function tint(kind: string) -> color {
-        if (kind == "video") { return #f87171; }
-        if (kind == "pdf") { return #fb7185; }
-        if (kind == "audio") { return #a78bfa; }
-        if (kind == "archive") { return #fbbf24; }
-        if (kind == "slides") { return #fb923c; }
-        if (kind == "doc" || kind == "text") { return #60a5fa; }
-        if (kind == "sheet") { return #34d399; }
-        if (kind == "apk") { return #4ade80; }
-        if (kind == "exe") { return #22d3ee; }
-        if (kind == "torrent") { return #2dd4bf; }
-        if (kind == "image") { return #f472b6; }
-        if (kind == "disc") { return #c084fc; }
-        return #94a3b8;
+        if (kind == "video") { return Theme.dark ? #f87171 : #d14343; }
+        if (kind == "pdf") { return Theme.dark ? #fb7185 : #c8385a; }
+        if (kind == "audio") { return Theme.dark ? #a78bfa : #7457d6; }
+        if (kind == "archive") { return Theme.dark ? #fbbf24 : #b7791f; }
+        if (kind == "slides") { return Theme.dark ? #fb923c : #d2691e; }
+        if (kind == "doc" || kind == "text") { return Theme.dark ? #60a5fa : #2f6fd0; }
+        if (kind == "sheet") { return Theme.dark ? #34d399 : #1f8a5b; }
+        if (kind == "apk") { return Theme.dark ? #4ade80 : #2e8b3e; }
+        if (kind == "exe") { return Theme.dark ? #22d3ee : #0f7f91; }
+        if (kind == "torrent") { return Theme.dark ? #2dd4bf : #0a7a80; }
+        if (kind == "image") { return Theme.dark ? #f472b6 : #c0458f; }
+        if (kind == "disc") { return Theme.dark ? #c084fc : #8a4fc7; }
+        return Theme.dark ? #94a3b8 : #5f6f80;
     }
 }
 

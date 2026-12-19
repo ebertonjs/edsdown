@@ -367,12 +367,12 @@ pub(crate) fn is_web_address(s: &str) -> bool {
 
 /// What the newest version brings (shown once after an automatic update).
 const WHATS_NEW: [&str; 6] = [
-    "A new look from scratch: a professional dark theme with one blue accent, new icons and a new logo.",
-    "The main window has a side bar with the views, categories, queues and the total speed with its graph.",
-    "All downloads are in one list you can sort, with the progress, speed and time left in each row.",
-    "The toolbar shows the names of its buttons, and only their icons when the window is narrow.",
-    "A status bar shows the speed, the downloads running, today's total, the speed limiter and the browser.",
-    "The browser add-in has the same new look.",
+    "A new look, \"Sinal\": light paper and ink with a deep teal (and a dark version), the IBM Plex Sans font and a new logo.",
+    "The top of the window shows the total speed big, with its trace over the last minute.",
+    "Download only a part of a video: write where it starts and ends in the add window.",
+    "Paste the checksum from the site and the file is checked at the end; ZIP and 7z files are checked for damage.",
+    "A site that refuses for a moment (403 or 429) is asked again by itself after a short wait.",
+    "Keyboard shortcuts (F1 shows them all) and a command line: EdsDown /d link /p folder /f name /a /n /s /q.",
 ];
 
 thread_local! {

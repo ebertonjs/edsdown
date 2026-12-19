@@ -413,6 +413,8 @@ impl Manager {
             work_stem: None,
             torrent_select: req.torrent_select.clone().filter(|s| !s.trim().is_empty()),
             torrent_files: Vec::new(),
+            clip: req.clip,
+            checksum: req.checksum.as_deref().and_then(crate::verify::normalize_checksum),
         };
         let mut rec = rec;
         if early {
@@ -758,6 +760,12 @@ impl Manager {
     /// The "Download File Info" window was confirmed for a download that
     /// already started in the background: give it the final folder, name,
     /// note and login. Works while it downloads.
+    /// The checksum to check before the download is done (None: no check).
+    pub fn set_checksum(&self, id: DownloadId, sum: Option<&str>) {
+        let sum = sum.and_then(crate::verify::normalize_checksum);
+        self.update(id, move |x| x.checksum = sum);
+    }
+
     pub fn retarget(
         &self,
         id: DownloadId,
@@ -1466,6 +1474,8 @@ impl Manager {
         }
 
         let part = rec.part_path();
+        // where the downloaded stream starts in the whole video (HLS parts)
+        let mut clip_from = 0.0f64;
         match rec.kind {
             DownloadKind::Http => {
                 let job = HttpJob {
@@ -1494,11 +1504,33 @@ impl Manager {
                     connections: rec.connections,
                     retries: settings.retries,
                     limiter: limiter.clone(),
+                    clip: rec.clip.map(|c| c.pair()),
                 };
-                hls::run(self.shared.clone(), job, progress.clone(), cancel).await?;
+                // a part of the video: the parts kept start a little before it
+                clip_from = hls::run(self.shared.clone(), job, progress.clone(), cancel).await?;
             }
             DownloadKind::Dash => unreachable!("handled by run_dash"),
             DownloadKind::Torrent => unreachable!("handled by run_torrent"),
+        }
+        if let Some(clip) = rec.clip {
+            // "Download a part of a video": only that time is kept
+            progress.assembling.store(true, Ordering::Relaxed);
+            let (input, tmp) = (part.clone(), part.with_extension("cuttmp"));
+            let t2 = tmp.clone();
+            // an HLS stream starts as late as the parts kept: its times move too
+            let range = (clip.start - clip_from, clip.end - clip_from);
+            // the stream's own kind while it is still a .ts (made MP4 below)
+            let name = if rec.kind == DownloadKind::Hls && filename::extension(&rec.file_name) == "ts" {
+                "x.ts".to_string()
+            } else if rec.source_key.as_deref() == Some(ytdlp::MP3_KEY) {
+                // the sound before the MP3 is made: its own kind of file
+                "x.mkv".to_string()
+            } else {
+                rec.file_name.clone()
+            };
+            crate::tools::restore_ffmpeg(&self.client()).await;
+            tokio::task::spawn_blocking(move || mux::cut(&input, &t2, &name, range)).await??;
+            std::fs::rename(&tmp, &part)?;
         }
         if rec.source_key.as_deref() == Some(ytdlp::MP3_KEY) {
             // "Audio · MP3": the sound is here, now make the MP3 file
@@ -1529,7 +1561,31 @@ impl Manager {
                 let _ = std::fs::remove_file(&tmp);
             }
         }
+        self.verify_part(&rec, &progress).await?;
         self.finish_file(id, &rec)
+    }
+
+    /// Checks before a download is called done: the checksum given for it,
+    /// and that a ZIP / 7z came whole (else: its error, to download again).
+    async fn verify_part(&self, rec: &DownloadRecord, progress: &Progress) -> anyhow::Result<()> {
+        let part = rec.part_path();
+        let name = rec.file_name.clone();
+        let checksum = rec.checksum.clone();
+        progress.assembling.store(true, Ordering::Relaxed);
+        tokio::task::spawn_blocking(move || -> anyhow::Result<()> {
+            let problem = match &checksum {
+                Some(sum) => crate::verify::check_checksum(&part, sum).err(),
+                None => None,
+            }
+            .or_else(|| crate::verify::archive_problem(&part, &name).map(|why| anyhow!("{why}: download it again")));
+            if let Some(e) = problem {
+                // the next try starts from nothing (resuming would give the same file)
+                let _ = std::fs::remove_file(&part);
+                return Err(e);
+            }
+            Ok(())
+        })
+        .await?
     }
 
     /// A torrent: aria2 gets it, we watch and show its progress.
@@ -1908,9 +1964,11 @@ impl Manager {
         );
         // ffmpeg missing: fetched again first
         crate::tools::restore_ffmpeg(&self.client()).await;
-        tokio::task::spawn_blocking(move || mux::merge(&video, &audio, &output, &name)).await??;
+        let clip = rec.clip.map(|c| c.pair());
+        tokio::task::spawn_blocking(move || mux::merge_part(&video, &audio, &output, &name, clip)).await??;
         let _ = std::fs::remove_file(rec.video_part_path());
         let _ = std::fs::remove_file(rec.audio_part_path());
+        self.verify_part(&rec, &progress).await?;
         self.finish_file(id, &rec)
     }
 

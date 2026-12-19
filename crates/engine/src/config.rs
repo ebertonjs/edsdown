@@ -407,7 +407,8 @@ impl Default for Settings {
             schedule: Schedule::default(),
             show_progress_window: true,
             // NetLAB dark (the look of NetNOC)
-            theme: 9,
+            // "Sinal" light for a new install (the dark one in Options > Appearance)
+            theme: 10,
             opacity: 100,
             font_scale: 100,
             font_family: String::new(),

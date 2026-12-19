@@ -55,12 +55,6 @@ msgstr "Свойства"
 msgid "Remove"
 msgstr "Убрать"
 
-msgid "Stop queue"
-msgstr "Остановить очередь"
-
-msgid "Start queue"
-msgstr "Запустить очередь"
-
 msgid "Downloading · {} left"
 msgstr "Downloading · {} left"
 
@@ -193,44 +187,17 @@ msgstr "Удалить"
 msgid "New category…"
 msgstr "Новая категория…"
 
+msgid "Start queue"
+msgstr "Запустить очередь"
+
+msgid "Stop queue"
+msgstr "Остановить очередь"
+
 msgid "Edit"
 msgstr "Изменить"
 
-msgid "Download manager"
-msgstr "Download manager"
-
-msgid "New download"
-msgstr "New download"
-
-msgid "All"
-msgstr "Все"
-
-msgid "In progress"
-msgstr "В процессе"
-
-msgid "Finished"
-msgstr "Завершённые"
-
-msgid "CATEGORIES"
-msgstr "CATEGORIES"
-
-msgid "QUEUES"
-msgstr "ОЧЕРЕДИ"
-
-msgid "New queue"
-msgstr "Новая очередь"
-
-msgid "TOTAL SPEED"
-msgstr "TOTAL SPEED"
-
-msgid "Options"
-msgstr "Параметры"
-
-msgid "Batch"
-msgstr "Batch"
-
-msgid "Torrent"
-msgstr "Торрент"
+msgid "Search downloads…"
+msgstr "Search downloads…"
 
 msgid "Resume"
 msgstr "Продолжить"
@@ -241,56 +208,41 @@ msgstr "Стоп"
 msgid "Stop All"
 msgstr "Стоп все"
 
-msgid "Scheduler"
-msgstr "Планировщик"
+msgid "Batch"
+msgstr "Batch"
 
-msgid "Limiter"
-msgstr "Limiter"
-
-msgid "Grabber"
-msgstr "Сборщик"
+msgid "Torrent"
+msgstr "Торрент"
 
 msgid "Playlist"
 msgstr "Плейлист"
 
-msgid "Search downloads…"
-msgstr "Search downloads…"
+msgid "Grabber"
+msgstr "Сборщик"
+
+msgid "Scheduler"
+msgstr "Планировщик"
+
+msgid "New download"
+msgstr "New download"
+
+msgid "Options"
+msgstr "Параметры"
 
 msgid "More"
 msgstr "More"
 
-msgid "NAME"
-msgstr "NAME"
-
-msgid "SIZE"
-msgstr "SIZE"
-
-msgid "PROGRESS"
-msgstr "PROGRESS"
-
-msgid "SPEED"
-msgstr "SPEED"
-
-msgid "TIME LEFT"
-msgstr "TIME LEFT"
-
-msgid "DATE"
-msgstr "DATE"
-
-msgid "Nothing matches “{}”."
-msgstr "Ничего не найдено по «{}»."
-
-msgid "No downloads yet"
-msgstr "No downloads yet"
-
-msgid "Paste a link, click “New download”, or download something in your browser."
-msgstr "Paste a link, click “New download”, or download something in your browser."
+msgid "Total speed"
+msgstr "Total speed"
 
 msgid "{} downloading"
 msgstr "Загружается: {}"
 
 msgid "Idle"
 msgstr "Ожидание"
+
+msgid "Last minute"
+msgstr "Last minute"
 
 msgid "Today: {} · {}"
 msgstr "Today: {} · {}"
@@ -303,6 +255,81 @@ msgstr "Браузер подключён"
 
 msgid "Browser not connected"
 msgstr "Браузер не подключён"
+
+msgid "All"
+msgstr "Все"
+
+msgid "In progress"
+msgstr "В процессе"
+
+msgid "Finished"
+msgstr "Завершённые"
+
+msgid "New queue"
+msgstr "Новая очередь"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Progress"
+msgstr "Progress"
+
+msgid "Speed"
+msgstr "Speed"
+
+msgid "Date"
+msgstr "Date"
+
+msgid "Nothing matches “{}”."
+msgstr "Ничего не найдено по «{}»."
+
+msgid "No downloads yet"
+msgstr "No downloads yet"
+
+msgid "Paste a link, click “New download”, or download something in your browser."
+msgstr "Paste a link, click “New download”, or download something in your browser."
+
+msgid "F1 shows the keys of the list."
+msgstr "F1 shows the keys of the list."
+
+msgid "Keys of the list"
+msgstr "Keys of the list"
+
+msgid "Move in the list (Shift: select more)"
+msgstr "Move in the list (Shift: select more)"
+
+msgid "First / last download"
+msgstr "First / last download"
+
+msgid "Space"
+msgstr "Space"
+
+msgid "Stop or resume the selected download"
+msgstr "Stop or resume the selected download"
+
+msgid "Open (or show its progress)"
+msgstr "Open (or show its progress)"
+
+msgid "Move / Rename"
+msgstr "Move / Rename"
+
+msgid "Resume / stop"
+msgstr "Resume / stop"
+
+msgid "Copy the address / add a copied link"
+msgstr "Copy the address / add a copied link"
+
+msgid "New download / batch download"
+msgstr "New download / batch download"
+
+msgid "Select all / delete"
+msgstr "Select all / delete"
+
+msgid "Find / find next"
+msgstr "Find / find next"
+
+msgid "Close"
+msgstr "Закрыть"
 
 msgid "Download File Info"
 msgstr "Сведения о файле"
@@ -330,6 +357,24 @@ msgstr "Описание"
 
 msgid "optional note"
 msgstr "примечание (необязательно)"
+
+msgid "Checksum"
+msgstr "Checksum"
+
+msgid "MD5, SHA-1 or SHA-256 from the site (optional): checked at the end"
+msgstr "MD5, SHA-1 or SHA-256 from the site (optional): checked at the end"
+
+msgid "Download only a part"
+msgstr "Download only a part"
+
+msgid "From"
+msgstr "С"
+
+msgid "To"
+msgstr "По"
+
+msgid "Cut at the nearest key picture (a second or two before)"
+msgstr "Cut at the nearest key picture (a second or two before)"
 
 msgid "Use authorization"
 msgstr "Использовать авторизацию"
@@ -384,12 +429,6 @@ msgstr "https://www.site.com/pictures/img*.jpg"
 
 msgid "Letters (a-z) instead of numbers"
 msgstr "Буквы (a-z) вместо чисел"
-
-msgid "From"
-msgstr "С"
-
-msgid "To"
-msgstr "По"
 
 msgid "Wildcard size"
 msgstr "Ширина шаблона"
@@ -474,9 +513,6 @@ msgstr "К часам"
 
 msgid "Pause"
 msgstr "Пауза"
-
-msgid "Close"
-msgstr "Закрыть"
 
 msgid "Start positions and download progress by connections"
 msgstr "Начальные позиции и ход загрузки по соединениям"
@@ -901,6 +937,15 @@ msgstr "Торренты"
 msgid "Window opacity"
 msgstr "Непрозрачность окна"
 
+msgid "Theme"
+msgstr "Тема"
+
+msgid "Dark"
+msgstr "Тёмная"
+
+msgid "Light"
+msgstr "Светлая"
+
 msgid "Text size"
 msgstr "Размер текста"
 
@@ -909,18 +954,6 @@ msgstr "Шрифт"
 
 msgid "Default (Segoe UI)"
 msgstr "По умолчанию (Segoe UI)"
-
-msgid "Background picture"
-msgstr "Фоновое изображение"
-
-msgid "none (the theme's colors)"
-msgstr "нет (цвета темы)"
-
-msgid "Browse…"
-msgstr "Обзор…"
-
-msgid "Picture visibility"
-msgstr "Видимость изображения"
 
 msgid "Launch EdsDown on Windows startup"
 msgstr "Запускать EdsDown вместе с Windows"
@@ -1005,6 +1038,9 @@ msgstr "Минимальный размер аудио (КБ)"
 
 msgid "Main download folder"
 msgstr "Основная папка загрузок"
+
+msgid "Browse…"
+msgstr "Обзор…"
 
 msgid "Sort files into folders by category (Video, Music, Programs, Compressed, Documents, Images…)"
 msgstr "Раскладывать файлы по папкам категорий (Видео, Музыка, Программы, Архивы, Документы, Изображения…)"

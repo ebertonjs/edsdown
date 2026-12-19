@@ -1,21 +1,35 @@
-/* EdsDown add-in pages: the program's look – flat dark slate surfaces,
-   one blue accent, Inter. (File name kept from the earlier look.) */
-@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("fonts/inter-latin-400-normal.woff2") format("woff2"); }
-@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url("fonts/inter-latin-600-normal.woff2") format("woff2"); }
-@font-face { font-family: "Inter"; font-weight: 700; font-display: swap; src: url("fonts/inter-latin-700-normal.woff2") format("woff2"); }
+/* EdsDown add-in pages: the program's look ("Sinal") – paper and ink with
+   a deep fiber teal, and the same at night; IBM Plex Sans.
+   (File name kept from an earlier look.) */
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: url("fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: swap; src: url("fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 700; font-display: swap; src: url("fonts/ibm-plex-sans-latin-700-normal.woff2") format("woff2"); }
 
 :root {
-  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --accent: #3b82f6; --accent-2: #3b82f6; --accent-hover: #4c8ef7; --accent-text: #ffffff;
-  --blue: #3b82f6; --green: #22c55e; --red: #ef4444;
-  --r-lg: 10px; --r-md: 8px; --r-sm: 8px; --r-pill: 6px;
-  --bg: #0b1220;
-  --text: #e6edf7; --text-2: #b6c2d6; --muted: #8a98b3;
-  --glass: #111a2e; --glass-2: #16213a; --glass-hi: transparent;
-  --stroke: #23304a; --shadow: none;
-  --btn: #16213a; --btn-hover: #1c2945;
-  --input: #0e1626; --ok: #22c55e; --err: #f87171;
-  color-scheme: dark;
+  --font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --accent: #0a7a80; --accent-2: #0a7a80; --accent-hover: #0b8c93; --accent-text: #ffffff;
+  --blue: #0a7a80; --green: #1e8e4f; --red: #c93c3c;
+  --r-lg: 8px; --r-md: 6px; --r-sm: 6px; --r-pill: 6px;
+  --bg: #eef2f5;
+  --text: #0f1b26; --text-2: #3a4a58; --muted: #627386;
+  --glass: #ffffff; --glass-2: #f5f7f9; --glass-hi: transparent;
+  --stroke: #d9e0e6; --shadow: none;
+  --btn: #f2f5f7; --btn-hover: #e6ecf0;
+  --input: #ffffff; --ok: #1e8e4f; --err: #c93c3c;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: #2fb5b0; --accent-2: #2fb5b0; --accent-hover: #46c4bf; --accent-text: #062226;
+    --blue: #2fb5b0; --green: #3cc67c; --red: #f06a6a;
+    --bg: #0d1318;
+    --text: #e3e9ee; --text-2: #b3c0cb; --muted: #8797a5;
+    --glass: #141c23; --glass-2: #1a242c;
+    --stroke: #24313b;
+    --btn: #1a242c; --btn-hover: #23303a;
+    --input: #0f161c; --ok: #3cc67c; --err: #f06a6a;
+    color-scheme: dark;
+  }
 }
 
 * { box-sizing: border-box; }
@@ -55,4 +69,4 @@ input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
 .pill.on::before { background: var(--green); }
 .pill.off::before { background: var(--red); }
 
-.label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.label { font-size: 12px; font-weight: 600; color: var(--muted); }

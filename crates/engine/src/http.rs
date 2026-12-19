@@ -323,6 +323,18 @@ fn fallbacks(h: &RequestHeaders) -> Vec<(bool, RequestHeaders)> {
     out
 }
 
+/// How many more times a refused link (403 / 429) is asked before the
+/// refusal is shown.
+const REFUSAL_ROUNDS: u32 = 2;
+
+/// A server's "Retry-After: 3" (seconds; a date is not followed).
+fn retry_after(h: &reqwest::header::HeaderMap) -> Option<Duration> {
+    h.get(reqwest::header::RETRY_AFTER)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.trim().parse::<u64>().ok())
+        .map(Duration::from_secs)
+}
+
 /// Ask the server about a file: real size, final URL after redirects,
 /// file name and whether it supports ranges (= resume + many connections).
 pub async fn probe(
@@ -333,6 +345,12 @@ pub async fn probe(
 ) -> anyhow::Result<ProbeResult> {
     let mut first_refusal: Option<u16> = None;
     let mut found = None;
+    // a site that refuses for a moment (403 / 429 while it gets the link
+    // ready, or "too many requests"): asked again a few times, after the
+    // wait it gives (Retry-After) or 2 s, then 5 s, before the refusal is shown
+    let mut round = 0u32;
+    'rounds: loop {
+    let mut wait_for: Option<Duration> = None;
     for (with_range, h) in fallbacks(headers) {
         let mut rb = request(client, url, &h, default_ua);
         if with_range {
@@ -350,6 +368,9 @@ pub async fn probe(
         // the next way; anything else is the server's real answer
         if matches!(status.as_u16(), 403 | 406 | 416 | 429) {
             first_refusal.get_or_insert(status.as_u16());
+            if let Some(d) = retry_after(resp.headers()) {
+                wait_for = Some(wait_for.map_or(d, |w| w.max(d)));
+            }
             continue;
         }
         if !status.is_success() {
@@ -357,7 +378,14 @@ pub async fn probe(
         }
         let changed = h != *headers;
         found = Some((resp, with_range, changed.then_some(h)));
+        break 'rounds;
+    }
+    round += 1;
+    if round > REFUSAL_ROUNDS || !matches!(first_refusal, Some(403 | 429)) {
         break;
+    }
+    let pause = wait_for.unwrap_or(Duration::from_secs(if round == 1 { 2 } else { 5 }));
+    tokio::time::sleep(pause.min(Duration::from_secs(15))).await;
     }
     let Some((resp, with_range, headers_used)) = found else {
         bail!("server answered HTTP {}", first_refusal.unwrap_or(403));
@@ -458,6 +486,47 @@ mod refused_tests {
             }
         });
         format!("http://{addr}/tool.bin")
+    }
+
+    /// A server that says "too many requests" to the first `busy` requests.
+    async fn busy_server(busy: usize) -> (String, std::sync::Arc<std::sync::atomic::AtomicUsize>) {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let seen = std::sync::Arc::new(AtomicUsize::new(0));
+        let count = seen.clone();
+        tokio::spawn(async move {
+            loop {
+                let Ok((mut s, _)) = listener.accept().await else { return };
+                let n = count.fetch_add(1, Ordering::SeqCst);
+                tokio::spawn(async move {
+                    let mut buf = vec![0u8; 8192];
+                    let _ = s.read(&mut buf).await;
+                    let resp = if n < busy {
+                        "HTTP/1.1 429 Too Many Requests\r\nRetry-After: 1\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_string()
+                    } else {
+                        "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 0-0/5\r\nContent-Length: 1\r\nConnection: close\r\n\r\nh".to_string()
+                    };
+                    let _ = s.write_all(resp.as_bytes()).await;
+                });
+            }
+        });
+        (format!("http://{addr}/file.bin"), seen)
+    }
+
+    #[tokio::test]
+    async fn a_moment_of_refusal_is_waited_out() {
+        // every way is refused in the first round (2 ways: with and without
+        // a range), then the server takes it
+        let (url, _) = busy_server(2).await;
+        let client = Client::builder().no_proxy().build().unwrap();
+        let p = probe(&client, &url, &RequestHeaders::default(), "UA").await.unwrap();
+        assert_eq!(p.total_size, Some(5));
+        // always busy: the refusal is shown after a few rounds
+        let (url, seen) = busy_server(usize::MAX).await;
+        let e = probe(&client, &url, &RequestHeaders::default(), "UA").await.unwrap_err();
+        assert!(format!("{e:#}").contains("429"));
+        assert_eq!(seen.load(std::sync::atomic::Ordering::SeqCst), 2 * (REFUSAL_ROUNDS as usize + 1));
     }
 
     #[tokio::test]

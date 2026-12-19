@@ -55,12 +55,6 @@ msgstr "Özellikler"
 msgid "Remove"
 msgstr "Kaldır"
 
-msgid "Stop queue"
-msgstr "Kuyruğu durdur"
-
-msgid "Start queue"
-msgstr "Kuyruğu başlat"
-
 msgid "Downloading · {} left"
 msgstr "Downloading · {} left"
 
@@ -193,44 +187,17 @@ msgstr "Sil"
 msgid "New category…"
 msgstr "Yeni kategori…"
 
+msgid "Start queue"
+msgstr "Kuyruğu başlat"
+
+msgid "Stop queue"
+msgstr "Kuyruğu durdur"
+
 msgid "Edit"
 msgstr "Düzenle"
 
-msgid "Download manager"
-msgstr "Download manager"
-
-msgid "New download"
-msgstr "New download"
-
-msgid "All"
-msgstr "Tümü"
-
-msgid "In progress"
-msgstr "Devam eden"
-
-msgid "Finished"
-msgstr "Bitmiş"
-
-msgid "CATEGORIES"
-msgstr "CATEGORIES"
-
-msgid "QUEUES"
-msgstr "KUYRUKLAR"
-
-msgid "New queue"
-msgstr "Yeni kuyruk"
-
-msgid "TOTAL SPEED"
-msgstr "TOTAL SPEED"
-
-msgid "Options"
-msgstr "Seçenekler"
-
-msgid "Batch"
-msgstr "Batch"
-
-msgid "Torrent"
-msgstr "Torrent"
+msgid "Search downloads…"
+msgstr "Search downloads…"
 
 msgid "Resume"
 msgstr "Sürdür"
@@ -241,56 +208,41 @@ msgstr "Durdur"
 msgid "Stop All"
 msgstr "Tümünü durdur"
 
-msgid "Scheduler"
-msgstr "Zamanlayıcı"
+msgid "Batch"
+msgstr "Batch"
 
-msgid "Limiter"
-msgstr "Limiter"
-
-msgid "Grabber"
-msgstr "Toplayıcı"
+msgid "Torrent"
+msgstr "Torrent"
 
 msgid "Playlist"
 msgstr "Liste"
 
-msgid "Search downloads…"
-msgstr "Search downloads…"
+msgid "Grabber"
+msgstr "Toplayıcı"
+
+msgid "Scheduler"
+msgstr "Zamanlayıcı"
+
+msgid "New download"
+msgstr "New download"
+
+msgid "Options"
+msgstr "Seçenekler"
 
 msgid "More"
 msgstr "More"
 
-msgid "NAME"
-msgstr "NAME"
-
-msgid "SIZE"
-msgstr "SIZE"
-
-msgid "PROGRESS"
-msgstr "PROGRESS"
-
-msgid "SPEED"
-msgstr "SPEED"
-
-msgid "TIME LEFT"
-msgstr "TIME LEFT"
-
-msgid "DATE"
-msgstr "DATE"
-
-msgid "Nothing matches “{}”."
-msgstr "“{}” ile eşleşen bir şey yok."
-
-msgid "No downloads yet"
-msgstr "No downloads yet"
-
-msgid "Paste a link, click “New download”, or download something in your browser."
-msgstr "Paste a link, click “New download”, or download something in your browser."
+msgid "Total speed"
+msgstr "Total speed"
 
 msgid "{} downloading"
 msgstr "{} indiriliyor"
 
 msgid "Idle"
 msgstr "Boşta"
+
+msgid "Last minute"
+msgstr "Last minute"
 
 msgid "Today: {} · {}"
 msgstr "Today: {} · {}"
@@ -303,6 +255,81 @@ msgstr "Tarayıcı bağlı"
 
 msgid "Browser not connected"
 msgstr "Tarayıcı bağlı değil"
+
+msgid "All"
+msgstr "Tümü"
+
+msgid "In progress"
+msgstr "Devam eden"
+
+msgid "Finished"
+msgstr "Bitmiş"
+
+msgid "New queue"
+msgstr "Yeni kuyruk"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Progress"
+msgstr "Progress"
+
+msgid "Speed"
+msgstr "Speed"
+
+msgid "Date"
+msgstr "Date"
+
+msgid "Nothing matches “{}”."
+msgstr "“{}” ile eşleşen bir şey yok."
+
+msgid "No downloads yet"
+msgstr "No downloads yet"
+
+msgid "Paste a link, click “New download”, or download something in your browser."
+msgstr "Paste a link, click “New download”, or download something in your browser."
+
+msgid "F1 shows the keys of the list."
+msgstr "F1 shows the keys of the list."
+
+msgid "Keys of the list"
+msgstr "Keys of the list"
+
+msgid "Move in the list (Shift: select more)"
+msgstr "Move in the list (Shift: select more)"
+
+msgid "First / last download"
+msgstr "First / last download"
+
+msgid "Space"
+msgstr "Space"
+
+msgid "Stop or resume the selected download"
+msgstr "Stop or resume the selected download"
+
+msgid "Open (or show its progress)"
+msgstr "Open (or show its progress)"
+
+msgid "Move / Rename"
+msgstr "Move / Rename"
+
+msgid "Resume / stop"
+msgstr "Resume / stop"
+
+msgid "Copy the address / add a copied link"
+msgstr "Copy the address / add a copied link"
+
+msgid "New download / batch download"
+msgstr "New download / batch download"
+
+msgid "Select all / delete"
+msgstr "Select all / delete"
+
+msgid "Find / find next"
+msgstr "Find / find next"
+
+msgid "Close"
+msgstr "Kapat"
 
 msgid "Download File Info"
 msgstr "Dosya bilgileri"
@@ -330,6 +357,24 @@ msgstr "Açıklama"
 
 msgid "optional note"
 msgstr "isteğe bağlı not"
+
+msgid "Checksum"
+msgstr "Checksum"
+
+msgid "MD5, SHA-1 or SHA-256 from the site (optional): checked at the end"
+msgstr "MD5, SHA-1 or SHA-256 from the site (optional): checked at the end"
+
+msgid "Download only a part"
+msgstr "Download only a part"
+
+msgid "From"
+msgstr "Başlangıç"
+
+msgid "To"
+msgstr "Bitiş"
+
+msgid "Cut at the nearest key picture (a second or two before)"
+msgstr "Cut at the nearest key picture (a second or two before)"
 
 msgid "Use authorization"
 msgstr "Kimlik doğrulama kullan"
@@ -384,12 +429,6 @@ msgstr "https://www.site.com/pictures/img*.jpg"
 
 msgid "Letters (a-z) instead of numbers"
 msgstr "Sayı yerine harfler (a-z)"
-
-msgid "From"
-msgstr "Başlangıç"
-
-msgid "To"
-msgstr "Bitiş"
 
 msgid "Wildcard size"
 msgstr "Joker genişliği"
@@ -474,9 +513,6 @@ msgstr "Saatin yanına"
 
 msgid "Pause"
 msgstr "Duraklat"
-
-msgid "Close"
-msgstr "Kapat"
 
 msgid "Start positions and download progress by connections"
 msgstr "Bağlantılara göre başlangıç konumları ve ilerleme"
@@ -901,6 +937,15 @@ msgstr "Torrentler"
 msgid "Window opacity"
 msgstr "Pencere opaklığı"
 
+msgid "Theme"
+msgstr "Tema"
+
+msgid "Dark"
+msgstr "Koyu"
+
+msgid "Light"
+msgstr "Açık"
+
 msgid "Text size"
 msgstr "Metin boyutu"
 
@@ -909,18 +954,6 @@ msgstr "Yazı tipi"
 
 msgid "Default (Segoe UI)"
 msgstr "Varsayılan (Segoe UI)"
-
-msgid "Background picture"
-msgstr "Arka plan resmi"
-
-msgid "none (the theme's colors)"
-msgstr "yok (temanın renkleri)"
-
-msgid "Browse…"
-msgstr "Gözat…"
-
-msgid "Picture visibility"
-msgstr "Resim görünürlüğü"
 
 msgid "Launch EdsDown on Windows startup"
 msgstr "EdsDown'u Windows açılışında başlat"
@@ -1005,6 +1038,9 @@ msgstr "En küçük ses (KB)"
 
 msgid "Main download folder"
 msgstr "Ana indirme klasörü"
+
+msgid "Browse…"
+msgstr "Gözat…"
 
 msgid "Sort files into folders by category (Video, Music, Programs, Compressed, Documents, Images…)"
 msgstr "Dosyaları kategoriye göre klasörlere ayır (Video, Müzik, Programlar, Sıkıştırılmış, Belgeler, Resimler…)"

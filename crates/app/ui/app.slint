@@ -1,6 +1,8 @@
-// EdsDown – user interface (Slint): a side bar (views, categories, queues,
-// total speed), a toolbar, the downloads as one sortable list with the
-// progress in each row, and a status bar. One flat dark theme.
+// EdsDown – user interface (Slint), "Sinal": a top bar (search, actions,
+// New download), the signal (total speed and the trace of the last minute
+// across the window), filters as tabs (views, categories, queues) and the
+// downloads as one sortable list whose rows carry their progress as a thin
+// line. Light and dark.
 // Arabic reads from right to left (Theme.rtl).
 
 import { LineEdit, SpinBox, ComboBox, ListView, TabWidget, TextEdit, Palette } from "std-widgets.slint";
@@ -160,22 +162,25 @@ component RowMenu inherits PopupWindow {
     }
 }
 
-// ------------------------------------------------------------------ list and side bar parts
+// ------------------------------------------------------------------ list and filter parts
 
-// An entry of the side bar (views, categories): icon, name, count.
-component NavItem inherits Rectangle {
+// A filter of the list above it: a view, a category or a queue (with its
+// count). Right click: its menu.
+component FilterTab inherits Rectangle {
     in property <string> icon;
     in property <string> text;
     in property <string> count;
     in property <bool> selected;
     // tint the icon with its file type color (categories)
     in property <bool> kind-tint;
+    // a queue: green dot while it runs
+    in property <bool> running;
     callback clicked();
-    // right click at (x, y) inside the entry
     callback context(length, length);
-    height: max(34px, 30px * Theme.font-scale);
+    height: 30px;
+    width: row.preferred-width;
     border-radius: Theme.r-ctl;
-    background: root.selected ? Theme.select : ta.has-hover ? Theme.hover : transparent;
+    background: root.selected ? Theme.chip-on : ta.has-hover ? Theme.hover : transparent;
     animate background { duration: 100ms; }
     ta := TouchArea {
         mouse-cursor: pointer;
@@ -188,39 +193,26 @@ component NavItem inherits Rectangle {
             }
         }
     }
-    // the chosen one: a short accent bar at the edge
-    if root.selected: Rectangle {
-        x: Theme.rtl ? parent.width - 3px : 0;
-        y: (parent.height - 16px) / 2;
-        width: 3px;
-        height: 16px;
-        border-radius: 1.5px;
-        background: Theme.primary;
-    }
-    HRow {
-        padding-left: 12px;
+    row := HorizontalLayout {
+        padding-left: 10px;
         padding-right: 10px;
-        spacing: 10px;
-        Rectangle {
-            width: 17px;
+        spacing: 7px;
+        if root.icon != "": Rectangle {
+            width: 15px;
             Ico {
-                y: (parent.height - 17px) / 2;
+                y: (parent.height - 15px) / 2;
                 kind: root.icon;
-                width: 17px;
-                height: 17px;
+                width: 15px;
+                height: 15px;
                 tint: root.selected ? Theme.primary : root.kind-tint ? Kinds.tint(root.icon) : Theme.muted;
             }
         }
         Text {
             text: root.text;
-            min-width: 0px;
-            horizontal-stretch: 1;
-            horizontal-alignment: Theme.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
             vertical-alignment: center;
-            font-size: 13px * Theme.font-scale;
+            font-size: 12.5px * Theme.font-scale;
             font-weight: root.selected ? 600 : 500;
-            color: root.selected ? Theme.text : Theme.text-2;
-            overflow: elide;
+            color: root.selected ? Theme.chip-on-text : Theme.text-2;
         }
         if root.count != "" && root.count != "0": Text {
             text: root.count;
@@ -229,95 +221,31 @@ component NavItem inherits Rectangle {
             font-weight: 600;
             color: root.selected ? Theme.primary : Theme.muted;
         }
-    }
-}
-
-// A queue in the side bar: name, count, start / stop.
-component QueueItem inherits Rectangle {
-    in property <QueueRow> q;
-    in property <bool> selected;
-    callback clicked();
-    callback toggle();
-    callback edit();
-    callback context(length, length);
-    height: max(34px, 30px * Theme.font-scale);
-    border-radius: Theme.r-ctl;
-    background: root.selected ? Theme.select : ta.has-hover ? Theme.hover : transparent;
-    ta := TouchArea {
-        mouse-cursor: pointer;
-        clicked => {
-            root.clicked();
-        }
-        double-clicked => {
-            root.edit();
-        }
-        pointer-event(ev) => {
-            if (ev.button == PointerEventButton.right && ev.kind == PointerEventKind.up) {
-                root.context(self.mouse-x, self.mouse-y);
-            }
-        }
-    }
-    HRow {
-        padding-left: 12px;
-        padding-right: 4px;
-        spacing: 10px;
-        Rectangle {
-            width: 17px;
-            Ico {
-                y: (parent.height - 17px) / 2;
-                kind: "queue";
-                width: 17px;
-                height: 17px;
-                tint: root.q.running ? Theme.green : Theme.muted;
-            }
-        }
-        Text {
-            text: root.q.name;
-            min-width: 0px;
-            horizontal-stretch: 1;
-            horizontal-alignment: Theme.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
-            vertical-alignment: center;
-            font-size: 13px * Theme.font-scale;
-            font-weight: 500;
-            color: Theme.text-2;
-            overflow: elide;
-        }
-        if root.q.count > 0: Text {
-            text: root.q.count;
-            vertical-alignment: center;
-            font-size: 11.5px * Theme.font-scale;
-            font-weight: 600;
-            color: Theme.muted;
-        }
-        VerticalLayout {
-            alignment: center;
-            RoundBtn {
-                size: 26px;
-                icon: root.q.running ? "stop" : "play";
-                active: root.q.running;
-                label: root.q.running ? @tr("Stop queue") : @tr("Start queue");
-                clicked => {
-                    root.toggle();
-                }
+        if root.running: Rectangle {
+            width: 6px;
+            Rectangle {
+                y: (parent.height - 6px) / 2;
+                width: 6px;
+                height: 6px;
+                border-radius: 3px;
+                background: Theme.green;
             }
         }
     }
 }
 
-// A button of the toolbar: icon and a short name.
+// An icon button of the top bar, its name in a tooltip under it.
 component TbBtn inherits Rectangle {
     in property <string> icon;
     in property <string> text;
     in property <bool> enabled: true;
     in property <bool> active;
     in property <color> tint: Theme.btn-ico;
-    // narrow window: the icon only (the name shows on the mouse)
-    in property <bool> compact;
     callback clicked();
+    width: 34px;
     height: 34px;
-    width: root.compact ? 36px : row.preferred-width;
     border-radius: Theme.r-ctl;
-    background: root.active ? Theme.select : ta.pressed && root.enabled ? Theme.btn-press : ta.has-hover && root.enabled ? Theme.btn-hover : transparent;
+    background: root.active ? Theme.chip-on : ta.pressed && root.enabled ? Theme.btn-press : ta.has-hover && root.enabled ? Theme.btn-hover : transparent;
     animate background { duration: 100ms; }
     ta := TouchArea {
         enabled: root.enabled;
@@ -326,51 +254,33 @@ component TbBtn inherits Rectangle {
             root.clicked();
         }
     }
-    row := HRow {
-        padding-left: root.compact ? 9.5px : 10px;
-        padding-right: root.compact ? 9.5px : 12px;
-        spacing: 7px;
-        opacity: root.enabled ? 1.0 : 0.38;
-        Rectangle {
-            width: 17px;
-            Ico {
-                y: (parent.height - 17px) / 2;
-                kind: root.icon;
-                width: 17px;
-                height: 17px;
-                tint: root.active ? Theme.primary : root.tint;
-            }
-        }
-        if !root.compact: Text {
-            text: root.text;
-            vertical-alignment: center;
-            font-size: 12.5px * Theme.font-scale;
-            font-weight: 500;
-            color: Theme.text;
-        }
+    Ico {
+        kind: root.icon;
+        width: 18px;
+        height: 18px;
+        opacity: root.enabled ? 1.0 : 0.35;
+        tint: root.active ? Theme.primary : root.tint;
     }
-    if root.compact && ta.has-hover: Rectangle {
+    if ta.has-hover: Rectangle {
         y: root.height + 6px;
         x: (root.width - self.width) / 2;
         width: tip.preferred-width + 16px;
         height: 24px;
-        border-radius: 6px;
+        border-radius: 5px;
         background: Theme.tooltip;
-        border-width: 1px;
-        border-color: Theme.stroke;
         tip := Text {
             text: root.text;
-            font-size: 11px;
-            font-weight: 600;
+            font-size: 11.5px;
+            font-weight: 500;
             color: Theme.tooltip-text;
         }
     }
 }
 
-// A thin vertical line between groups of the toolbar.
+// A thin vertical line between groups of the top bar.
 component TbSep inherits Rectangle {
     width: 1px;
-    height: 20px;
+    height: 18px;
     background: Theme.stroke;
 }
 
@@ -391,20 +301,19 @@ component ColHead inherits Rectangle {
     Text {
         width: parent.width;
         height: parent.height;
-        text: root.text + (root.sort-by == root.key ? (root.sort-desc ? "  ↓" : "  ↑") : "");
+        text: root.text + (root.sort-by == root.key ? (root.sort-desc ? " ↓" : " ↑") : "");
         horizontal-alignment: root.right != Theme.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
         vertical-alignment: center;
-        font-size: 11px * Theme.font-scale;
-        font-weight: 600;
-        letter-spacing: 0.3px;
+        font-size: 11.5px * Theme.font-scale;
+        font-weight: 500;
         color: root.sort-by == root.key ? Theme.text : (ta.has-hover ? Theme.text-2 : Theme.muted);
         overflow: elide;
     }
 }
 
-// One download in the list: type, name and state, size, progress, speed,
-// time left and date. Right click: its menu; a finished one can be dragged
-// out of the program (sideways).
+// One download of the list. Its progress is the thin line along the
+// bottom of the row (a "fiber"); the numbers sit in their columns. Right
+// click: its menu; a finished one can be dragged out of the program.
 component ListRow inherits Rectangle {
     in property <DownloadRow> data;
     in property <bool> selected;
@@ -430,7 +339,7 @@ component ListRow inherits Rectangle {
     property <bool> dragged-out;
     property <length> menu-x;
     property <length> menu-y;
-    height: max(52px, 46px * Theme.font-scale);
+    height: max(48px, 42px * Theme.font-scale);
     background: root.selected ? Theme.select : ta.has-hover ? Theme.hover : transparent;
     ta := TouchArea {
         double-clicked => {
@@ -456,33 +365,40 @@ component ListRow inherits Rectangle {
             }
         }
     }
-    // the selected row: an accent bar at its edge
+    // the progress: a line along the whole row (a finished one: a quiet rule)
+    Rectangle {
+        y: parent.height - 2px;
+        height: 2px;
+        background: Theme.rule;
+    }
+    if !root.done: Rectangle {
+        x: Theme.rtl ? parent.width * (1 - max(0, min(1, root.data.progress))) : 0;
+        y: parent.height - 2px;
+        width: parent.width * max(0, min(1, root.data.progress));
+        height: 2px;
+        background: root.state-color;
+    }
     if root.selected: Rectangle {
-        x: Theme.rtl ? parent.width - 2px : 0;
-        width: 2px;
+        x: Theme.rtl ? parent.width - 3px : 0;
+        width: 3px;
         height: parent.height;
         background: Theme.primary;
     }
-    Rectangle {
-        y: parent.height - 1px;
-        height: 1px;
-        background: Theme.rule;
-    }
     HRow {
-        padding-left: 16px;
-        padding-right: 16px;
-        spacing: 14px;
+        padding-left: 18px;
+        padding-right: 14px;
+        spacing: 16px;
         VerticalLayout {
             alignment: center;
             KindBadge {
                 kind: root.data.kind;
-                width: 30px;
-                height: 30px;
+                width: 28px;
+                height: 28px;
             }
         }
         VerticalLayout {
             alignment: center;
-            spacing: 2px;
+            spacing: 1px;
             horizontal-stretch: 1;
             min-width: 120px;
             Text {
@@ -494,30 +410,17 @@ component ListRow inherits Rectangle {
                 color: Theme.text;
                 overflow: elide;
             }
-            HRow {
-                spacing: 6px;
-                Rectangle {
-                    width: 6px;
-                    Rectangle {
-                        y: (parent.height - 6px) / 2;
-                        width: 6px;
-                        height: 6px;
-                        border-radius: 3px;
-                        background: root.state-color;
-                    }
-                }
-                Text {
-                    text: root.done && root.data.save-to != "" ? root.data.save-to
-                        : root.running && root.data.speed != "" ? (root.data.eta != "" ? @tr("Downloading · {} left", root.data.eta) : @tr("Downloading"))
-                        : root.data.state == 2 ? @tr("Paused")
-                        : root.data.status;
-                    min-width: 0px;
-                    horizontal-stretch: 1;
-                    horizontal-alignment: Theme.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
-                    font-size: 11.5px * Theme.font-scale;
-                    color: root.failed ? Theme.red : Theme.muted;
-                    overflow: elide;
-                }
+            Text {
+                text: root.done && root.data.save-to != "" ? root.data.save-to
+                    : root.running && root.data.eta != "" ? @tr("Downloading · {} left", root.data.eta)
+                    : root.running ? @tr("Downloading")
+                    : root.data.state == 2 ? @tr("Paused")
+                    : root.data.status;
+                min-width: 0px;
+                horizontal-alignment: Theme.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                font-size: 11.5px * Theme.font-scale;
+                color: root.failed ? Theme.red : root.running ? Theme.primary : Theme.muted;
+                overflow: elide;
             }
         }
         if root.cols.size: Text {
@@ -525,36 +428,25 @@ component ListRow inherits Rectangle {
             text: root.data.size;
             horizontal-alignment: Theme.rtl ? TextHorizontalAlignment.left : TextHorizontalAlignment.right;
             vertical-alignment: center;
-            font-size: 12px * Theme.font-scale;
+            font-size: 12.5px * Theme.font-scale;
             color: Theme.text-2;
             overflow: elide;
         }
-        VerticalLayout {
+        Text {
             width: root.w-progress;
-            alignment: center;
-            spacing: 5px;
-            HRow {
-                Text {
-                    text: root.done ? @tr("Complete") : root.data.progress > 0 ? round(root.data.progress * 1000) / 10 + "%" : "—";
-                    horizontal-alignment: Theme.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
-                    font-size: 11.5px * Theme.font-scale;
-                    font-weight: 600;
-                    color: root.done ? Theme.green : root.failed ? Theme.red : Theme.text;
-                }
-            }
-            Bar {
-                height: 4px;
-                value: root.done ? 1 : root.data.progress;
-                tint: root.state-color;
-            }
+            text: root.done ? @tr("Complete") : root.data.progress > 0 ? round(root.data.progress * 1000) / 10 + "%" : "—";
+            horizontal-alignment: Theme.rtl ? TextHorizontalAlignment.left : TextHorizontalAlignment.right;
+            vertical-alignment: center;
+            font-size: 12.5px * Theme.font-scale;
+            font-weight: 600;
+            color: root.done ? Theme.green : root.failed ? Theme.red : Theme.text;
         }
         if root.cols.speed: Text {
             width: root.w-speed;
             text: root.data.speed;
             horizontal-alignment: Theme.rtl ? TextHorizontalAlignment.left : TextHorizontalAlignment.right;
             vertical-alignment: center;
-            font-size: 12px * Theme.font-scale;
-            font-weight: 500;
+            font-size: 12.5px * Theme.font-scale;
             color: Theme.text;
             overflow: elide;
         }
@@ -563,7 +455,7 @@ component ListRow inherits Rectangle {
             text: root.data.eta;
             horizontal-alignment: Theme.rtl ? TextHorizontalAlignment.left : TextHorizontalAlignment.right;
             vertical-alignment: center;
-            font-size: 12px * Theme.font-scale;
+            font-size: 12.5px * Theme.font-scale;
             color: Theme.text-2;
             overflow: elide;
         }
@@ -572,11 +464,11 @@ component ListRow inherits Rectangle {
             text: root.data.last-try;
             horizontal-alignment: Theme.rtl ? TextHorizontalAlignment.left : TextHorizontalAlignment.right;
             vertical-alignment: center;
-            font-size: 11.5px * Theme.font-scale;
+            font-size: 12px * Theme.font-scale;
             color: Theme.muted;
             overflow: elide;
         }
-        // quick action: pause / resume, or open the folder when finished
+        // quick action: pause / resume, or the folder when finished
         VerticalLayout {
             alignment: center;
             RoundBtn {
@@ -604,6 +496,37 @@ component ListRow inherits Rectangle {
         move-to-queue(q) => {
             root.move-to-queue(q);
         }
+    }
+}
+
+// One line of the window of keys (F1).
+component KeyLine inherits HorizontalLayout {
+    in property <string> keys;
+    in property <string> text;
+    spacing: 14px;
+    Rectangle {
+        width: 130px;
+        Rectangle {
+            x: 0;
+            width: k.preferred-width + 14px;
+            height: 22px;
+            border-radius: 4px;
+            background: Theme.surface-2;
+            border-width: 1px;
+            border-color: Theme.stroke;
+            k := Text {
+                text: root.keys;
+                font-size: 11.5px;
+                font-weight: 600;
+                color: Theme.text;
+            }
+        }
+    }
+    Text {
+        text: root.text;
+        vertical-alignment: center;
+        font-size: 12.5px;
+        color: Theme.text-2;
     }
 }
 
@@ -798,6 +721,23 @@ export component MainWindow inherits ThemedWindow {
     }
     init => {
         root.win-w = self.width;
+    }
+    // keys: move the selection by n rows (Shift: from the first one)
+    callback move-selection(int, bool);
+    // F1: the window of keys
+    in-out property <bool> show-keys;
+    // keys: the row to bring into view
+    in-out property <int> scroll-to;
+    callback scroll-to-row();
+    scroll-to-row => {
+        // the list's rows are all as tall as this (ListRow)
+        let h = max(48px, 42px * Theme.font-scale);
+        let top = root.scroll-to * h;
+        if (top + lv.content-y < 0) {
+            lv.content-y = -top;
+        } else if (top + h + lv.content-y > lv.visible-height) {
+            lv.content-y = -(top + h - lv.visible-height);
+        }
     }
     function set-view(v: string) {
         root.view = v;
@@ -1209,713 +1149,856 @@ export component MainWindow inherits ThemedWindow {
                 root.add-batch();
                 return accept;
             }
+            // moving in the list (Shift: the selection grows)
+            if (event.text == Key.UpArrow) {
+                root.move-selection(-1, event.modifiers.shift);
+                return accept;
+            }
+            if (event.text == Key.DownArrow) {
+                root.move-selection(1, event.modifiers.shift);
+                return accept;
+            }
+            if (event.text == Key.PageUp) {
+                root.move-selection(-10, event.modifiers.shift);
+                return accept;
+            }
+            if (event.text == Key.PageDown) {
+                root.move-selection(10, event.modifiers.shift);
+                return accept;
+            }
+            if (event.text == Key.Home) {
+                root.move-selection(-1000000, event.modifiers.shift);
+                return accept;
+            }
+            if (event.text == Key.End) {
+                root.move-selection(1000000, event.modifiers.shift);
+                return accept;
+            }
+            // the selected download
+            if (event.text == " " && root.selected-id >= 0) {
+                if (root.can-stop) {
+                    root.pause(root.selected-id);
+                } else if (root.can-resume) {
+                    root.resume(root.selected-id);
+                }
+                return accept;
+            }
+            if (event.modifiers.alt && event.text == Key.Return && root.selected-id >= 0) {
+                root.row-action(root.selected-id, "properties");
+                return accept;
+            }
+            if (event.text == Key.F2 && root.selected-id >= 0) {
+                root.row-action(root.selected-id, "move");
+                return accept;
+            }
+            if (event.modifiers.control && (event.text == "r" || event.text == "R" || event.text == "ق") && root.can-resume) {
+                root.resume(root.selected-id);
+                return accept;
+            }
+            if (event.modifiers.control && (event.text == "p" || event.text == "P" || event.text == "ح") && root.can-stop) {
+                root.pause(root.selected-id);
+                return accept;
+            }
+            if (event.modifiers.control && (event.text == "o" || event.text == "O" || event.text == "خ") && root.selected-id >= 0) {
+                root.row-action(root.selected-id, "folder");
+                return accept;
+            }
+            if (event.modifiers.control && (event.text == "c" || event.text == "C" || event.text == "ؤ") && root.selected-id >= 0) {
+                root.row-action(root.selected-id, "copy");
+                return accept;
+            }
+            if (event.modifiers.control && (event.text == "v" || event.text == "V" || event.text == "ر")) {
+                root.add-url();
+                return accept;
+            }
+            if (event.text == Key.F1) {
+                root.show-keys = !root.show-keys;
+                return accept;
+            }
+            if (event.text == Key.Escape && root.show-keys) {
+                root.show-keys = false;
+                return accept;
+            }
             reject
         }
 
-        HRow {
+        VerticalLayout {
             spacing: 0px;
 
-            // ================================================ side bar
+            // ================================================ top bar
             Rectangle {
-                width: 236px;
-                // always as tall as the window (its list scrolls)
-                max-height: 100000px;
+                height: 56px;
                 background: Theme.side;
                 Rectangle {
-                    x: Theme.rtl ? 0 : parent.width - 1px;
-                    width: 1px;
+                    y: parent.height - 1px;
+                    height: 1px;
                     background: Theme.stroke;
                 }
-                VerticalLayout {
-                    padding: 14px;
-                    padding-top: 16px;
-                    spacing: 12px;
-                    // brand
-                    HRow {
-                        height: 34px;
-                        spacing: 10px;
-                        padding-left: 4px;
-                        VerticalLayout {
-                            alignment: center;
-                            LogoMark { }
-                        }
-                        VerticalLayout {
-                            alignment: center;
-                            spacing: 0px;
-                            Text {
-                                text: "EdsDown";
-                                font-size: 16px * Theme.font-scale;
-                                font-weight: 700;
-                                color: Theme.text;
-                            }
-                            Text {
-                                text: @tr("Download manager");
-                                font-size: 11px * Theme.font-scale;
-                                color: Theme.muted;
-                            }
-                        }
+                HRow {
+                    padding-left: 16px;
+                    padding-right: 12px;
+                    spacing: 6px;
+                    VerticalLayout {
+                        alignment: center;
+                        LogoMark { }
                     }
-                    // the main action
+                    Text {
+                        text: "EdsDown";
+                        vertical-alignment: center;
+                        font-size: 16px * Theme.font-scale;
+                        font-weight: 600;
+                        color: Theme.text;
+                    }
                     Rectangle {
-                        height: 38px;
-                        border-radius: Theme.r-ctl;
-                        background: add-ta.pressed ? Theme.primary-press : add-ta.has-hover ? Theme.primary-hover : Theme.primary;
-                        animate background { duration: 100ms; }
-                        add-ta := TouchArea {
-                            mouse-cursor: pointer;
-                            clicked => {
-                                root.add-url();
-                            }
-                        }
-                        HorizontalLayout {
-                            alignment: center;
-                            spacing: 8px;
-                            Ico {
-                                y: (parent.height - 18px) / 2;
-                                kind: "add";
-                                width: 18px;
-                                height: 18px;
-                                tint: Theme.on-primary;
-                                weight: 2.2;
-                            }
-                            Text {
-                                text: @tr("New download");
-                                vertical-alignment: center;
-                                font-size: 13px * Theme.font-scale;
-                                font-weight: 600;
-                                color: Theme.on-primary;
-                            }
-                        }
+                        width: 18px;
                     }
-                    Flickable {
-                        vertical-stretch: 1;
-                        max-height: 100000px;
-                        content-height: nav.preferred-height;
-                        nav := VerticalLayout {
-                            spacing: 2px;
-                            NavItem {
-                                icon: "download";
-                                text: @tr("All");
-                                count: root.count-all;
-                                selected: root.view == "all";
-                                clicked => {
-                                    root.set-view("all");
-                                }
-                            }
-                            NavItem {
-                                icon: "progress";
-                                text: @tr("In progress");
-                                count: root.count-unfinished;
-                                selected: root.view == "unfinished";
-                                clicked => {
-                                    root.set-view("unfinished");
-                                }
-                            }
-                            NavItem {
-                                icon: "check";
-                                text: @tr("Finished");
-                                count: root.count-finished;
-                                selected: root.view == "finished";
-                                clicked => {
-                                    root.set-view("finished");
-                                }
-                            }
-                            // categories
+                    // search
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: root.win-w < 1100px ? 200px : 280px;
+                            height: 34px;
+                            border-radius: Theme.r-ctl;
+                            background: Theme.bg;
+                            border-width: 1px;
+                            border-color: si.has-focus ? Theme.primary : Theme.stroke;
                             HRow {
-                                height: 30px;
-                                padding-left: 12px;
-                                padding-top: 10px;
-                                SectionTitle {
-                                    text: @tr("CATEGORIES");
-                                    vertical-alignment: center;
-                                    horizontal-stretch: 1;
-                                }
-                                RoundBtn {
-                                    size: 22px;
-                                    icon: "plus";
-                                    label: @tr("New category…");
-                                    clicked => {
-                                        root.add-category();
-                                    }
-                                }
-                            }
-                            for c in root.categories: NavItem {
-                                icon: c.kind;
-                                kind-tint: true;
-                                text: c.label;
-                                count: c.count;
-                                selected: root.view == "cat:" + c.name;
-                                clicked => {
-                                    root.set-view(root.view == "cat:" + c.name ? "all" : "cat:" + c.name);
-                                }
-                                context(x, y) => {
-                                    root.cat-target = c.name;
-                                    root.cat-builtin = c.builtin;
-                                    root.cat-x = self.absolute-position.x + x;
-                                    root.cat-y = self.absolute-position.y + y;
-                                    cat-menu.show();
-                                }
-                            }
-                            // queues
-                            HRow {
-                                height: 30px;
-                                padding-left: 12px;
-                                padding-top: 10px;
-                                SectionTitle {
-                                    text: @tr("QUEUES");
-                                    vertical-alignment: center;
-                                    horizontal-stretch: 1;
-                                }
-                                RoundBtn {
-                                    size: 22px;
-                                    icon: "plus";
-                                    label: @tr("New queue");
-                                    clicked => {
-                                        root.new-queue();
-                                    }
-                                }
-                            }
-                            for q in root.queues: QueueItem {
-                                q: q;
-                                selected: root.view == "queue:" + q.id;
-                                clicked => {
-                                    root.set-view(root.view == "queue:" + q.id ? "all" : "queue:" + q.id);
-                                }
-                                edit => {
-                                    root.edit-queue(q.id);
-                                }
-                                toggle => {
-                                    if (q.running) {
-                                        root.stop-queue(q.id);
-                                    } else {
-                                        root.start-queue(q.id);
-                                    }
-                                }
-                                context(x, y) => {
-                                    root.q-target = q.id;
-                                    root.q-x = self.absolute-position.x + x;
-                                    root.q-y = self.absolute-position.y + y;
-                                    q-menu.show();
-                                }
-                            }
-                        }
-                    }
-                    // total speed and the last minute
-                    Rectangle {
-                        height: 104px;
-                        border-radius: Theme.r-card;
-                        background: Theme.surface;
-                        border-width: 1px;
-                        border-color: Theme.stroke;
-                        clip: true;
-                        Path {
-                            y: parent.height - 46px;
-                            width: parent.width;
-                            height: 46px;
-                            viewbox-width: 100;
-                            viewbox-height: 40;
-                            commands: root.spark-area;
-                            fill: #3b82f62e;
-                            stroke: transparent;
-                        }
-                        Path {
-                            y: parent.height - 46px;
-                            width: parent.width;
-                            height: 46px;
-                            viewbox-width: 100;
-                            viewbox-height: 40;
-                            commands: root.spark-line;
-                            fill: transparent;
-                            stroke: Theme.primary;
-                            stroke-width: 1.5px;
-                            stroke-line-cap: round;
-                            stroke-line-join: round;
-                        }
-                        VerticalLayout {
-                            padding: 12px;
-                            spacing: 0px;
-                            alignment: start;
-                            SectionTitle {
-                                text: @tr("TOTAL SPEED");
-                            }
-                            HRow {
-                                spacing: 5px;
-                                Text {
-                                    text: root.speed-value;
-                                    font-size: 24px * Theme.font-scale;
-                                    font-weight: 600;
-                                    color: Theme.text;
-                                }
-                                VerticalLayout {
-                                    alignment: end;
-                                    padding-bottom: 4px;
-                                    Text {
-                                        text: root.speed-unit;
-                                        font-size: 12px * Theme.font-scale;
-                                        font-weight: 500;
-                                        color: Theme.muted;
+                                padding-left: 10px;
+                                padding-right: 10px;
+                                spacing: 8px;
+                                Rectangle {
+                                    width: 15px;
+                                    Ico {
+                                        y: (parent.height - 15px) / 2;
+                                        kind: "search";
+                                        width: 15px;
+                                        height: 15px;
+                                        tint: Theme.muted;
                                     }
                                 }
                                 Rectangle {
                                     horizontal-stretch: 1;
+                                    si := TextInput {
+                                        width: parent.width;
+                                        height: parent.height;
+                                        vertical-alignment: center;
+                                        horizontal-alignment: Theme.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                        single-line: true;
+                                        text <=> root.search;
+                                        color: Theme.text;
+                                        font-size: 12.5px * Theme.font-scale;
+                                        edited => {
+                                            root.search-changed();
+                                        }
+                                    }
+                                    if si.text == "": Text {
+                                        width: parent.width;
+                                        height: parent.height;
+                                        vertical-alignment: center;
+                                        horizontal-alignment: Theme.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                        text: @tr("Search downloads…");
+                                        font-size: 12.5px * Theme.font-scale;
+                                        color: Theme.muted;
+                                    }
+                                }
+                                if root.search != "": Rectangle {
+                                    width: 14px;
+                                    Ico {
+                                        y: (parent.height - 14px) / 2;
+                                        kind: "close";
+                                        width: 14px;
+                                        height: 14px;
+                                        tint: Theme.muted;
+                                    }
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => {
+                                            root.search = "";
+                                            root.search-changed();
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
-                    NavItem {
-                        icon: "gear";
-                        text: @tr("Options");
-                        clicked => {
-                            root.open-settings(0);
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        min-width: 8px;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        HRow {
+                            spacing: 2px;
+                            TbBtn {
+                                icon: "play";
+                                text: @tr("Resume");
+                                tint: Theme.green;
+                                enabled: root.can-resume;
+                                clicked => {
+                                    root.resume(root.selected-id);
+                                }
+                            }
+                            TbBtn {
+                                icon: "pause";
+                                text: @tr("Stop");
+                                enabled: root.can-stop;
+                                clicked => {
+                                    root.pause(root.selected-id);
+                                }
+                            }
+                            TbBtn {
+                                icon: "stopall";
+                                text: @tr("Stop All");
+                                clicked => {
+                                    root.stop-all();
+                                }
+                            }
+                            TbBtn {
+                                icon: "delete";
+                                text: @tr("Delete");
+                                tint: Theme.red;
+                                enabled: root.selected-id >= 0;
+                                clicked => {
+                                    root.delete(root.selected-id);
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                padding-left: 6px;
+                                padding-right: 6px;
+                                TbSep { }
+                            }
+                            TbBtn {
+                                icon: "batch";
+                                text: @tr("Batch");
+                                clicked => {
+                                    root.add-batch();
+                                }
+                            }
+                            TbBtn {
+                                icon: "torrent";
+                                text: @tr("Torrent");
+                                clicked => {
+                                    root.torrent();
+                                }
+                            }
+                            TbBtn {
+                                icon: "playlist";
+                                text: @tr("Playlist");
+                                clicked => {
+                                    root.playlist();
+                                }
+                            }
+                            TbBtn {
+                                icon: "grabber";
+                                text: @tr("Grabber");
+                                clicked => {
+                                    root.grabber();
+                                }
+                            }
+                            TbBtn {
+                                icon: "scheduler";
+                                text: @tr("Scheduler");
+                                clicked => {
+                                    root.open-scheduler();
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                padding-left: 6px;
+                                padding-right: 6px;
+                                TbSep { }
+                            }
+                        }
+                    }
+                    // the main action
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            height: 34px;
+                            width: add-row.preferred-width;
+                            border-radius: Theme.r-ctl;
+                            background: add-ta.pressed ? Theme.primary-press : add-ta.has-hover ? Theme.primary-hover : Theme.primary;
+                            animate background { duration: 100ms; }
+                            add-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.add-url();
+                                }
+                            }
+                            add-row := HorizontalLayout {
+                                padding-left: 12px;
+                                padding-right: 14px;
+                                spacing: 7px;
+                                Rectangle {
+                                    width: 16px;
+                                    Ico {
+                                        y: (parent.height - 16px) / 2;
+                                        kind: "add";
+                                        width: 16px;
+                                        height: 16px;
+                                        tint: Theme.on-primary;
+                                        weight: 2.2;
+                                    }
+                                }
+                                Text {
+                                    text: @tr("New download");
+                                    vertical-alignment: center;
+                                    font-size: 13px * Theme.font-scale;
+                                    font-weight: 600;
+                                    color: Theme.on-primary;
+                                }
+                            }
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        padding-left: 4px;
+                        TbBtn {
+                            icon: "gear";
+                            text: @tr("Options");
+                            clicked => {
+                                root.open-settings(0);
+                            }
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        TbBtn {
+                            icon: "more";
+                            text: @tr("More");
+                            clicked => {
+                                root.page = "main";
+                                more-menu.show();
+                            }
                         }
                     }
                 }
             }
 
-            // ================================================ main area
-            VerticalLayout {
-                horizontal-stretch: 1;
-                spacing: 0px;
-                // ---- toolbar
+            // ================================================ the signal: total speed
+            Rectangle {
+                height: 104px;
+                background: Theme.surface;
                 Rectangle {
-                    height: 56px;
-                    Rectangle {
-                        y: parent.height - 1px;
-                        height: 1px;
-                        background: Theme.stroke;
+                    y: parent.height - 1px;
+                    height: 1px;
+                    background: Theme.stroke;
+                }
+                HRow {
+                    padding-left: 22px;
+                    padding-right: 18px;
+                    spacing: 22px;
+                    VerticalLayout {
+                        width: 190px;
+                        alignment: center;
+                        spacing: 2px;
+                        Text {
+                            text: @tr("Total speed");
+                            font-size: 12px * Theme.font-scale;
+                            color: Theme.muted;
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 6px;
+                            Text {
+                                text: root.speed-value;
+                                font-size: 34px * Theme.font-scale;
+                                font-weight: 600;
+                                color: Theme.text;
+                            }
+                            VerticalLayout {
+                                alignment: end;
+                                padding-bottom: 7px;
+                                Text {
+                                    text: root.speed-unit;
+                                    font-size: 14px * Theme.font-scale;
+                                    font-weight: 500;
+                                    color: Theme.text-2;
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 7px;
+                            Rectangle {
+                                width: 7px;
+                                Rectangle {
+                                    y: (parent.height - 7px) / 2;
+                                    width: 7px;
+                                    height: 7px;
+                                    border-radius: 3.5px;
+                                    background: root.running-count > 0 ? Theme.green : Theme.muted;
+                                }
+                            }
+                            Text {
+                                text: root.running-count > 0 ? @tr("{} downloading", root.running-count) : @tr("Idle");
+                                font-size: 12px * Theme.font-scale;
+                                color: Theme.text-2;
+                            }
+                        }
                     }
-                    HRow {
-                        padding-left: 12px;
-                        padding-right: 14px;
+                    // the trace of the last minute, across the window
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        clip: true;
+                        Rectangle {
+                            y: parent.height - 18px;
+                            height: 1px;
+                            background: Theme.rule;
+                        }
+                        Path {
+                            y: 16px;
+                            width: parent.width;
+                            height: parent.height - 34px;
+                            viewbox-width: 100;
+                            viewbox-height: 40;
+                            commands: root.spark-area;
+                            fill: Theme.chip-on;
+                            stroke: transparent;
+                        }
+                        Path {
+                            y: 16px;
+                            width: parent.width;
+                            height: parent.height - 34px;
+                            viewbox-width: 100;
+                            viewbox-height: 40;
+                            commands: root.spark-line;
+                            fill: transparent;
+                            stroke: Theme.primary;
+                            stroke-width: 2px;
+                            stroke-line-cap: round;
+                            stroke-line-join: round;
+                        }
+                        Text {
+                            x: Theme.rtl ? parent.width - self.width : 0;
+                            y: parent.height - 15px;
+                            text: @tr("Last minute");
+                            font-size: 11px * Theme.font-scale;
+                            color: Theme.muted;
+                        }
+                    }
+                    // today, limit, browser
+                    VerticalLayout {
+                        width: 230px;
+                        alignment: center;
+                        spacing: 2px;
+                        HorizontalLayout {
+                            alignment: start;
+                            Pill {
+                                icon: "check";
+                                text: @tr("Today: {} · {}", root.today-count, root.today-bytes);
+                            }
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+                            Pill {
+                                icon: "limiter";
+                                state: root.limiter-on ? "warn" : "";
+                                text: root.limiter-on ? root.limiter-text : @tr("No speed limit");
+                                clickable: true;
+                                clicked => {
+                                    root.toggle-limiter();
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+                            Pill {
+                                icon: "browser";
+                                state: root.browser-on ? "ok" : "";
+                                text: root.browser-on ? @tr("Browser connected") : @tr("Browser not connected");
+                                clickable: true;
+                                clicked => {
+                                    root.browsers();
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+                            if root.all-done != 0: Pill {
+                                icon: "power";
+                                state: "warn";
+                                text: root.done-text(root.all-done);
+                                clickable: true;
+                                clicked => {
+                                    root.set-all-done(0);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ================================================ filters
+            Rectangle {
+                height: 48px;
+                background: Theme.surface;
+                Rectangle {
+                    y: parent.height - 1px;
+                    height: 1px;
+                    background: Theme.stroke;
+                }
+                Flickable {
+                    x: 12px;
+                    width: parent.width - 24px;
+                    content-width: max(self.width, filters.preferred-width);
+                    filters := HRow {
                         spacing: 2px;
                         VerticalLayout {
                             alignment: center;
                             HRow {
                                 spacing: 2px;
-                                TbBtn {
-                                    icon: "batch";
-                                    compact: root.win-w < 1320px;
-                                    text: @tr("Batch");
+                                FilterTab {
+                                    text: @tr("All");
+                                    count: root.count-all;
+                                    selected: root.view == "all";
                                     clicked => {
-                                        root.add-batch();
+                                        root.set-view("all");
                                     }
                                 }
-                                TbBtn {
-                                    icon: "torrent";
-                                    compact: root.win-w < 1320px;
-                                    text: @tr("Torrent");
+                                FilterTab {
+                                    text: @tr("In progress");
+                                    count: root.count-unfinished;
+                                    selected: root.view == "unfinished";
                                     clicked => {
-                                        root.torrent();
+                                        root.set-view("unfinished");
+                                    }
+                                }
+                                FilterTab {
+                                    text: @tr("Finished");
+                                    count: root.count-finished;
+                                    selected: root.view == "finished";
+                                    clicked => {
+                                        root.set-view("finished");
                                     }
                                 }
                                 VerticalLayout {
                                     alignment: center;
-                                    padding-left: 6px;
-                                    padding-right: 6px;
+                                    padding-left: 8px;
+                                    padding-right: 8px;
                                     TbSep { }
                                 }
-                                TbBtn {
-                                    icon: "play";
-                                    compact: root.win-w < 1150px;
-                                    text: @tr("Resume");
-                                    tint: Theme.green;
-                                    enabled: root.can-resume;
+                                for c in root.categories: FilterTab {
+                                    icon: c.kind;
+                                    kind-tint: true;
+                                    text: c.label;
+                                    count: c.count;
+                                    selected: root.view == "cat:" + c.name;
                                     clicked => {
-                                        root.resume(root.selected-id);
+                                        root.set-view(root.view == "cat:" + c.name ? "all" : "cat:" + c.name);
                                     }
-                                }
-                                TbBtn {
-                                    icon: "pause";
-                                    compact: root.win-w < 1150px;
-                                    text: @tr("Stop");
-                                    enabled: root.can-stop;
-                                    clicked => {
-                                        root.pause(root.selected-id);
-                                    }
-                                }
-                                TbBtn {
-                                    icon: "stopall";
-                                    compact: root.win-w < 1150px;
-                                    text: @tr("Stop All");
-                                    clicked => {
-                                        root.stop-all();
-                                    }
-                                }
-                                TbBtn {
-                                    icon: "delete";
-                                    compact: root.win-w < 1150px;
-                                    text: @tr("Delete");
-                                    tint: Theme.red;
-                                    enabled: root.selected-id >= 0;
-                                    clicked => {
-                                        root.delete(root.selected-id);
+                                    context(x, y) => {
+                                        root.cat-target = c.name;
+                                        root.cat-builtin = c.builtin;
+                                        root.cat-x = self.absolute-position.x + x;
+                                        root.cat-y = self.absolute-position.y + y;
+                                        cat-menu.show();
                                     }
                                 }
                                 VerticalLayout {
                                     alignment: center;
-                                    padding-left: 6px;
-                                    padding-right: 6px;
+                                    padding-left: 8px;
+                                    padding-right: 8px;
                                     TbSep { }
                                 }
-                                TbBtn {
-                                    icon: "scheduler";
-                                    compact: root.win-w < 1480px;
-                                    text: @tr("Scheduler");
+                                for q in root.queues: FilterTab {
+                                    icon: "queue";
+                                    text: q.name;
+                                    count: q.count > 0 ? q.count : "";
+                                    running: q.running;
+                                    selected: root.view == "queue:" + q.id;
                                     clicked => {
-                                        root.open-scheduler();
+                                        root.set-view(root.view == "queue:" + q.id ? "all" : "queue:" + q.id);
+                                    }
+                                    context(x, y) => {
+                                        root.q-target = q.id;
+                                        root.q-x = self.absolute-position.x + x;
+                                        root.q-y = self.absolute-position.y + y;
+                                        q-menu.show();
                                     }
                                 }
-                                TbBtn {
-                                    icon: "limiter";
-                                    compact: root.win-w < 1480px;
-                                    text: @tr("Limiter");
-                                    active: root.limiter-on;
-                                    clicked => {
-                                        root.open-limiter();
-                                    }
-                                }
-                                TbBtn {
-                                    icon: "grabber";
-                                    compact: root.win-w < 1480px;
-                                    text: @tr("Grabber");
-                                    clicked => {
-                                        root.grabber();
-                                    }
-                                }
-                                TbBtn {
-                                    icon: "playlist";
-                                    compact: root.win-w < 1480px;
-                                    text: @tr("Playlist");
-                                    clicked => {
-                                        root.playlist();
-                                    }
-                                }
-                            }
-                        }
-                        Rectangle {
-                            horizontal-stretch: 1;
-                            min-width: 8px;
-                        }
-                        // search
-                        VerticalLayout {
-                            alignment: center;
-                            Rectangle {
-                                width: root.win-w < 1100px ? 170px : root.win-w < 1300px ? 200px : 240px;
-                                height: 34px;
-                                border-radius: Theme.r-ctl;
-                                background: Theme.input-bg;
-                                border-width: 1px;
-                                border-color: si.has-focus ? Theme.primary : Theme.stroke;
-                                HRow {
-                                    padding-left: 10px;
-                                    padding-right: 10px;
-                                    spacing: 8px;
-                                    Rectangle {
-                                        width: 15px;
-                                        Ico {
-                                            y: (parent.height - 15px) / 2;
-                                            kind: "search";
-                                            width: 15px;
-                                            height: 15px;
-                                            tint: Theme.muted;
+                                VerticalLayout {
+                                    alignment: center;
+                                    RoundBtn {
+                                        size: 26px;
+                                        icon: "plus";
+                                        label: @tr("New queue");
+                                        clicked => {
+                                            root.new-queue();
                                         }
                                     }
-                                    Rectangle {
-                                        horizontal-stretch: 1;
-                                        si := TextInput {
-                                            width: parent.width;
-                                            height: parent.height;
-                                            vertical-alignment: center;
-                                            horizontal-alignment: Theme.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
-                                            single-line: true;
-                                            text <=> root.search;
-                                            color: Theme.text;
-                                            font-size: 12.5px * Theme.font-scale;
-                                            edited => {
-                                                root.search-changed();
-                                            }
-                                        }
-                                        if si.text == "": Text {
-                                            width: parent.width;
-                                            height: parent.height;
-                                            vertical-alignment: center;
-                                            horizontal-alignment: Theme.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
-                                            text: @tr("Search downloads…");
-                                            font-size: 12.5px * Theme.font-scale;
-                                            color: Theme.muted;
-                                        }
-                                    }
-                                    if root.search != "": Rectangle {
-                                        width: 14px;
-                                        Ico {
-                                            y: (parent.height - 14px) / 2;
-                                            kind: "close";
-                                            width: 14px;
-                                            height: 14px;
-                                            tint: Theme.muted;
-                                        }
-                                        TouchArea {
-                                            mouse-cursor: pointer;
-                                            clicked => {
-                                                root.search = "";
-                                                root.search-changed();
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        VerticalLayout {
-                            alignment: center;
-                            padding-left: 6px;
-                            RoundBtn {
-                                size: 34px;
-                                icon: "more";
-                                label: @tr("More");
-                                label-above: false;
-                                clicked => {
-                                    root.page = "main";
-                                    more-menu.show();
                                 }
                             }
                         }
                     }
                 }
+            }
 
-                // ---- the list
-                list-area := Rectangle {
-                    vertical-stretch: 1;
-                    // column widths (the name takes the rest)
-                    property <length> w-size: 84px * Theme.font-scale;
-                    property <length> w-progress: 150px * Theme.font-scale;
-                    property <length> w-speed: 92px * Theme.font-scale;
-                    property <length> w-eta: 84px * Theme.font-scale;
-                    property <length> w-date: 128px * Theme.font-scale;
-                    VerticalLayout {
-                        spacing: 0px;
-                        // column titles
-                        Rectangle {
-                            height: 34px;
-                            background: Theme.bg;
-                            Rectangle {
-                                y: parent.height - 1px;
-                                height: 1px;
-                                background: Theme.stroke;
-                            }
-                            HRow {
-                                padding-left: 16px;
-                                padding-right: 16px;
-                                spacing: 14px;
-                                Rectangle {
-                                    width: 30px;
-                                }
-                                ColHead {
-                                    horizontal-stretch: 1;
-                                    min-width: 120px;
-                                    text: @tr("NAME");
-                                    key: "name";
-                                    sort-by: root.sort-by;
-                                    sort-desc: root.sort-desc;
-                                    sort(k) => {
-                                        root.sort(k);
-                                    }
-                                }
-                                if root.cols.size: ColHead {
-                                    width: list-area.w-size;
-                                    text: @tr("SIZE");
-                                    key: "size";
-                                    right: true;
-                                    sort-by: root.sort-by;
-                                    sort-desc: root.sort-desc;
-                                    sort(k) => {
-                                        root.sort(k);
-                                    }
-                                }
-                                ColHead {
-                                    width: list-area.w-progress;
-                                    text: @tr("PROGRESS");
-                                    key: "status";
-                                    sort-by: root.sort-by;
-                                    sort-desc: root.sort-desc;
-                                    sort(k) => {
-                                        root.sort(k);
-                                    }
-                                }
-                                if root.cols.speed: ColHead {
-                                    width: list-area.w-speed;
-                                    text: @tr("SPEED");
-                                    key: "speed";
-                                    right: true;
-                                    sort-by: root.sort-by;
-                                    sort-desc: root.sort-desc;
-                                    sort(k) => {
-                                        root.sort(k);
-                                    }
-                                }
-                                if root.cols.eta: ColHead {
-                                    width: list-area.w-eta;
-                                    text: @tr("TIME LEFT");
-                                    key: "eta";
-                                    right: true;
-                                    sort-by: root.sort-by;
-                                    sort-desc: root.sort-desc;
-                                    sort(k) => {
-                                        root.sort(k);
-                                    }
-                                }
-                                if root.cols.last: ColHead {
-                                    width: list-area.w-date;
-                                    text: @tr("DATE");
-                                    key: "date";
-                                    right: true;
-                                    sort-by: root.sort-by;
-                                    sort-desc: root.sort-desc;
-                                    sort(k) => {
-                                        root.sort(k);
-                                    }
-                                }
-                                Rectangle {
-                                    width: 30px;
-                                }
-                            }
-                        }
-                        ListView {
-                            vertical-stretch: 1;
-                            for r in root.rows: ListRow {
-                                data: r;
-                                selected: r.sel;
-                                queues: root.queues;
-                                sel-count: root.sel-count;
-                                cols: root.cols;
-                                w-size: list-area.w-size;
-                                w-progress: list-area.w-progress;
-                                w-speed: list-area.w-speed;
-                                w-eta: list-area.w-eta;
-                                w-date: list-area.w-date;
-                                pick(ctrl, shift) => {
-                                    root.row-clicked(r.id, ctrl, shift);
-                                    keys.focus();
-                                }
-                                right-pick => {
-                                    root.row-right(r.id);
-                                }
-                                activated => {
-                                    root.row-activated(r.id);
-                                }
-                                action(a) => {
-                                    root.row-action(r.id, a);
-                                }
-                                move-to-queue(q) => {
-                                    root.row-to-queue(r.id, q);
-                                }
-                                drag-out => {
-                                    root.row-drag-out(r.id);
-                                }
-                            }
-                        }
-                    }
-                    // nothing to show
-                    if root.rows.length == 0: VerticalLayout {
-                        y: 34px;
-                        height: parent.height - 34px;
-                        alignment: center;
-                        spacing: 12px;
-                        HorizontalLayout {
-                            alignment: center;
-                            Rectangle {
-                                width: 64px;
-                                height: 64px;
-                                border-radius: 16px;
-                                background: Theme.select;
-                                Ico {
-                                    kind: root.search != "" ? "search" : "download";
-                                    width: 30px;
-                                    height: 30px;
-                                    tint: Theme.primary;
-                                }
-                            }
-                        }
-                        Text {
-                            text: root.search != "" ? @tr("Nothing matches “{}”.", root.search) : @tr("No downloads yet");
-                            horizontal-alignment: center;
-                            font-size: 15px * Theme.font-scale;
-                            font-weight: 600;
-                            color: Theme.text;
-                        }
-                        if root.search == "": Text {
-                            text: @tr("Paste a link, click “New download”, or download something in your browser.");
-                            horizontal-alignment: center;
-                            font-size: 12.5px * Theme.font-scale;
-                            color: Theme.muted;
-                        }
-                        if root.search == "": HorizontalLayout {
-                            alignment: center;
-                            padding-top: 6px;
-                            Button {
-                                text: @tr("New download");
-                                primary: true;
-                                clicked => {
-                                    root.add-url();
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // ---- status bar
-                Rectangle {
-                    height: 34px;
-                    background: Theme.side;
+            // ================================================ the list
+            list-area := Rectangle {
+                vertical-stretch: 1;
+                background: Theme.surface;
+                property <length> w-size: 84px * Theme.font-scale;
+                property <length> w-progress: 78px * Theme.font-scale;
+                property <length> w-speed: 92px * Theme.font-scale;
+                property <length> w-eta: 84px * Theme.font-scale;
+                property <length> w-date: 120px * Theme.font-scale;
+                VerticalLayout {
+                    spacing: 0px;
                     Rectangle {
-                        y: 0;
-                        height: 1px;
-                        background: Theme.stroke;
-                    }
-                    HRow {
-                        padding-left: 10px;
-                        padding-right: 10px;
-                        spacing: 4px;
-                        Pill {
-                            icon: "download";
-                            state: root.running-count > 0 ? "blue" : "";
-                            text: root.speed-value + " " + root.speed-unit;
-                        }
-                        Pill {
-                            state: root.running-count > 0 ? "ok" : "";
-                            text: root.running-count > 0 ? @tr("{} downloading", root.running-count) : @tr("Idle");
-                        }
-                        Pill {
-                            icon: "check";
-                            text: @tr("Today: {} · {}", root.today-count, root.today-bytes);
-                        }
+                        height: 32px;
+                        background: Theme.surface-2;
                         Rectangle {
-                            horizontal-stretch: 1;
+                            y: parent.height - 1px;
+                            height: 1px;
+                            background: Theme.stroke;
                         }
-                        if root.all-done != 0: Pill {
-                            icon: "power";
-                            state: "warn";
-                            text: root.done-text(root.all-done);
-                            clickable: true;
-                            clicked => {
-                                root.set-all-done(0);
+                        HRow {
+                            padding-left: 18px;
+                            padding-right: 14px;
+                            spacing: 16px;
+                            Rectangle {
+                                width: 28px;
+                            }
+                            ColHead {
+                                horizontal-stretch: 1;
+                                min-width: 120px;
+                                text: @tr("Name");
+                                key: "name";
+                                sort-by: root.sort-by;
+                                sort-desc: root.sort-desc;
+                                sort(k) => {
+                                    root.sort(k);
+                                }
+                            }
+                            if root.cols.size: ColHead {
+                                width: list-area.w-size;
+                                text: @tr("Size");
+                                key: "size";
+                                right: true;
+                                sort-by: root.sort-by;
+                                sort-desc: root.sort-desc;
+                                sort(k) => {
+                                    root.sort(k);
+                                }
+                            }
+                            ColHead {
+                                width: list-area.w-progress;
+                                text: @tr("Progress");
+                                key: "status";
+                                right: true;
+                                sort-by: root.sort-by;
+                                sort-desc: root.sort-desc;
+                                sort(k) => {
+                                    root.sort(k);
+                                }
+                            }
+                            if root.cols.speed: ColHead {
+                                width: list-area.w-speed;
+                                text: @tr("Speed");
+                                key: "speed";
+                                right: true;
+                                sort-by: root.sort-by;
+                                sort-desc: root.sort-desc;
+                                sort(k) => {
+                                    root.sort(k);
+                                }
+                            }
+                            if root.cols.eta: ColHead {
+                                width: list-area.w-eta;
+                                text: @tr("Time left");
+                                key: "eta";
+                                right: true;
+                                sort-by: root.sort-by;
+                                sort-desc: root.sort-desc;
+                                sort(k) => {
+                                    root.sort(k);
+                                }
+                            }
+                            if root.cols.last: ColHead {
+                                width: list-area.w-date;
+                                text: @tr("Date");
+                                key: "date";
+                                right: true;
+                                sort-by: root.sort-by;
+                                sort-desc: root.sort-desc;
+                                sort(k) => {
+                                    root.sort(k);
+                                }
+                            }
+                            Rectangle {
+                                width: 30px;
                             }
                         }
-                        Pill {
-                            icon: "limiter";
-                            state: root.limiter-on ? "warn" : "";
-                            text: root.limiter-on ? root.limiter-text : @tr("No speed limit");
-                            clickable: true;
-                            clicked => {
-                                root.toggle-limiter();
+                    }
+                    lv := ListView {
+                        vertical-stretch: 1;
+                        for r in root.rows: ListRow {
+                            data: r;
+                            selected: r.sel;
+                            queues: root.queues;
+                            sel-count: root.sel-count;
+                            cols: root.cols;
+                            w-size: list-area.w-size;
+                            w-progress: list-area.w-progress;
+                            w-speed: list-area.w-speed;
+                            w-eta: list-area.w-eta;
+                            w-date: list-area.w-date;
+                            pick(ctrl, shift) => {
+                                root.row-clicked(r.id, ctrl, shift);
+                                keys.focus();
+                            }
+                            right-pick => {
+                                root.row-right(r.id);
+                            }
+                            activated => {
+                                root.row-activated(r.id);
+                            }
+                            action(a) => {
+                                root.row-action(r.id, a);
+                            }
+                            move-to-queue(q) => {
+                                root.row-to-queue(r.id, q);
+                            }
+                            drag-out => {
+                                root.row-drag-out(r.id);
                             }
                         }
-                        Pill {
-                            icon: "browser";
-                            state: root.browser-on ? "ok" : "";
-                            text: root.browser-on ? @tr("Browser connected") : @tr("Browser not connected");
-                            clickable: true;
+                    }
+                }
+                // nothing to show
+                if root.rows.length == 0: VerticalLayout {
+                    y: 32px;
+                    height: parent.height - 32px;
+                    alignment: center;
+                    spacing: 10px;
+                    HorizontalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 56px;
+                            height: 56px;
+                            border-radius: 28px;
+                            background: Theme.chip-on;
+                            Ico {
+                                kind: root.search != "" ? "search" : "download";
+                                width: 26px;
+                                height: 26px;
+                                tint: Theme.primary;
+                            }
+                        }
+                    }
+                    Text {
+                        text: root.search != "" ? @tr("Nothing matches “{}”.", root.search) : @tr("No downloads yet");
+                        horizontal-alignment: center;
+                        font-size: 15px * Theme.font-scale;
+                        font-weight: 600;
+                        color: Theme.text;
+                    }
+                    if root.search == "": Text {
+                        text: @tr("Paste a link, click “New download”, or download something in your browser.");
+                        horizontal-alignment: center;
+                        font-size: 12.5px * Theme.font-scale;
+                        color: Theme.muted;
+                    }
+                    if root.search == "": Text {
+                        text: @tr("F1 shows the keys of the list.");
+                        horizontal-alignment: center;
+                        font-size: 12px * Theme.font-scale;
+                        color: Theme.muted;
+                    }
+                }
+            }
+        }
+
+        // ================================================ F1: the keys
+        if root.show-keys: Rectangle {
+            background: #0000004d;
+            TouchArea {
+                clicked => {
+                    root.show-keys = false;
+                }
+            }
+            Rectangle {
+                width: 460px;
+                height: keys-list.preferred-height;
+                border-radius: 10px;
+                background: Theme.surface;
+                border-width: 1px;
+                border-color: Theme.stroke;
+                drop-shadow-blur: 24px;
+                drop-shadow-color: Theme.shadow;
+                drop-shadow-offset-y: 8px;
+                TouchArea { }
+                keys-list := VerticalLayout {
+                    padding: 22px;
+                    spacing: 8px;
+                    Text {
+                        text: @tr("Keys of the list");
+                        font-size: 16px;
+                        font-weight: 600;
+                        color: Theme.text;
+                    }
+                    Rectangle {
+                        height: 4px;
+                    }
+                    KeyLine {
+                        keys: "↑ ↓  PgUp PgDn";
+                        text: @tr("Move in the list (Shift: select more)");
+                    }
+                    KeyLine {
+                        keys: "Home  End";
+                        text: @tr("First / last download");
+                    }
+                    KeyLine {
+                        keys: @tr("Space");
+                        text: @tr("Stop or resume the selected download");
+                    }
+                    KeyLine {
+                        keys: "Enter";
+                        text: @tr("Open (or show its progress)");
+                    }
+                    KeyLine {
+                        keys: "Alt+Enter";
+                        text: @tr("Properties");
+                    }
+                    KeyLine {
+                        keys: "F2";
+                        text: @tr("Move / Rename");
+                    }
+                    KeyLine {
+                        keys: "Ctrl+R  Ctrl+P";
+                        text: @tr("Resume / stop");
+                    }
+                    KeyLine {
+                        keys: "Ctrl+O";
+                        text: @tr("Open folder");
+                    }
+                    KeyLine {
+                        keys: "Ctrl+C  Ctrl+V";
+                        text: @tr("Copy the address / add a copied link");
+                    }
+                    KeyLine {
+                        keys: "Ctrl+N  Ctrl+B";
+                        text: @tr("New download / batch download");
+                    }
+                    KeyLine {
+                        keys: "Ctrl+A  Delete";
+                        text: @tr("Select all / delete");
+                    }
+                    KeyLine {
+                        keys: "Ctrl+F  F3";
+                        text: @tr("Find / find next");
+                    }
+                    HorizontalLayout {
+                        alignment: end;
+                        padding-top: 8px;
+                        Button {
+                            text: @tr("Close");
+                            primary: true;
                             clicked => {
-                                root.browsers();
+                                root.show-keys = false;
+                                keys.focus();
                             }
                         }
                     }
@@ -1957,6 +2040,13 @@ export component AddDialog inherits ThemedWindow {
     in-out property <bool> use-login;
     in-out property <string> user;
     in-out property <string> password;
+    // "Download a part of a video": from / to ("1:02:03", "2:03" or seconds)
+    in-out property <string> checksum;
+    in-out property <bool> clip-on;
+    in-out property <string> clip-from;
+    in-out property <string> clip-to;
+    in property <string> clip-error;
+    property <bool> can-clip: root.kind == "video" || root.kind == "audio";
     // a warning about the address (web page, duplicate...)
     in property <string> warning;
     // the server refused EdsDown: offer the browser instead
@@ -2075,6 +2165,20 @@ export component AddDialog inherits ThemedWindow {
                     text <=> root.description;
                     placeholder-text: @tr("optional note");
                 }
+                Text {
+                    col: Theme.rtl ? 1 : 0;
+                    row: 5;
+                    horizontal-alignment: Theme.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                    text: @tr("Checksum");
+                    vertical-alignment: center;
+                    color: Theme.text;
+                }
+                LineEdit {
+                    col: Theme.rtl ? 0 : 1;
+                    row: 5;
+                    text <=> root.checksum;
+                    placeholder-text: @tr("MD5, SHA-1 or SHA-256 from the site (optional): checked at the end");
+                }
             }
             VerticalLayout {
                 width: 110px;
@@ -2093,6 +2197,42 @@ export component AddDialog inherits ThemedWindow {
                     color: Theme.text;
                     wrap: word-wrap;
                 }
+            }
+        }
+        // a video or a song: only a part of it
+        if root.can-clip: HRow {
+            spacing: 8px;
+            CheckBox {
+                text: @tr("Download only a part");
+                checked <=> root.clip-on;
+            }
+            if root.clip-on: Text {
+                text: @tr("From");
+                vertical-alignment: center;
+                color: Theme.text;
+            }
+            if root.clip-on: LineEdit {
+                width: 96px;
+                text <=> root.clip-from;
+                placeholder-text: "0:00";
+            }
+            if root.clip-on: Text {
+                text: @tr("To");
+                vertical-alignment: center;
+                color: Theme.text;
+            }
+            if root.clip-on: LineEdit {
+                width: 96px;
+                text <=> root.clip-to;
+                placeholder-text: "1:30";
+            }
+            if root.clip-on: Text {
+                horizontal-stretch: 1;
+                text: root.clip-error != "" ? root.clip-error : @tr("Cut at the nearest key picture (a second or two before)");
+                vertical-alignment: center;
+                font-size: 11.5px * Theme.font-scale;
+                color: root.clip-error != "" ? Theme.err : Theme.muted;
+                overflow: elide;
             }
         }
         HRow {

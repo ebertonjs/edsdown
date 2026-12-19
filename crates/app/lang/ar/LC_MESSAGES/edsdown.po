@@ -55,12 +55,6 @@ msgstr "الخصائص"
 msgid "Remove"
 msgstr "حذف"
 
-msgid "Stop queue"
-msgstr "إيقاف قائمة الانتظار"
-
-msgid "Start queue"
-msgstr "بدء قائمة الانتظار"
-
 msgid "Downloading · {} left"
 msgstr "Downloading · {} left"
 
@@ -193,44 +187,17 @@ msgstr "حذف"
 msgid "New category…"
 msgstr "New category…"
 
+msgid "Start queue"
+msgstr "بدء قائمة الانتظار"
+
+msgid "Stop queue"
+msgstr "إيقاف قائمة الانتظار"
+
 msgid "Edit"
 msgstr "تعديل"
 
-msgid "Download manager"
-msgstr "Download manager"
-
-msgid "New download"
-msgstr "New download"
-
-msgid "All"
-msgstr "All"
-
-msgid "In progress"
-msgstr "In progress"
-
-msgid "Finished"
-msgstr "مكتملة"
-
-msgid "CATEGORIES"
-msgstr "CATEGORIES"
-
-msgid "QUEUES"
-msgstr "QUEUES"
-
-msgid "New queue"
-msgstr "قائمة جديدة"
-
-msgid "TOTAL SPEED"
-msgstr "TOTAL SPEED"
-
-msgid "Options"
-msgstr "الخيارات"
-
-msgid "Batch"
-msgstr "Batch"
-
-msgid "Torrent"
-msgstr "تورنت"
+msgid "Search downloads…"
+msgstr "Search downloads…"
 
 msgid "Resume"
 msgstr "استئناف"
@@ -241,56 +208,41 @@ msgstr "إيقاف"
 msgid "Stop All"
 msgstr "إيقاف الكل"
 
-msgid "Scheduler"
-msgstr "المجدول"
+msgid "Batch"
+msgstr "Batch"
 
-msgid "Limiter"
-msgstr "Limiter"
-
-msgid "Grabber"
-msgstr "الجامع"
+msgid "Torrent"
+msgstr "تورنت"
 
 msgid "Playlist"
 msgstr "قائمة تشغيل"
 
-msgid "Search downloads…"
-msgstr "Search downloads…"
+msgid "Grabber"
+msgstr "الجامع"
+
+msgid "Scheduler"
+msgstr "المجدول"
+
+msgid "New download"
+msgstr "New download"
+
+msgid "Options"
+msgstr "الخيارات"
 
 msgid "More"
 msgstr "More"
 
-msgid "NAME"
-msgstr "NAME"
-
-msgid "SIZE"
-msgstr "SIZE"
-
-msgid "PROGRESS"
-msgstr "PROGRESS"
-
-msgid "SPEED"
-msgstr "SPEED"
-
-msgid "TIME LEFT"
-msgstr "TIME LEFT"
-
-msgid "DATE"
-msgstr "DATE"
-
-msgid "Nothing matches “{}”."
-msgstr "لا يوجد ما يطابق “{}”."
-
-msgid "No downloads yet"
-msgstr "No downloads yet"
-
-msgid "Paste a link, click “New download”, or download something in your browser."
-msgstr "Paste a link, click “New download”, or download something in your browser."
+msgid "Total speed"
+msgstr "Total speed"
 
 msgid "{} downloading"
 msgstr "{} downloading"
 
 msgid "Idle"
 msgstr "Idle"
+
+msgid "Last minute"
+msgstr "Last minute"
 
 msgid "Today: {} · {}"
 msgstr "Today: {} · {}"
@@ -303,6 +255,81 @@ msgstr "Browser connected"
 
 msgid "Browser not connected"
 msgstr "Browser not connected"
+
+msgid "All"
+msgstr "All"
+
+msgid "In progress"
+msgstr "In progress"
+
+msgid "Finished"
+msgstr "مكتملة"
+
+msgid "New queue"
+msgstr "قائمة جديدة"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Progress"
+msgstr "Progress"
+
+msgid "Speed"
+msgstr "Speed"
+
+msgid "Date"
+msgstr "Date"
+
+msgid "Nothing matches “{}”."
+msgstr "لا يوجد ما يطابق “{}”."
+
+msgid "No downloads yet"
+msgstr "No downloads yet"
+
+msgid "Paste a link, click “New download”, or download something in your browser."
+msgstr "Paste a link, click “New download”, or download something in your browser."
+
+msgid "F1 shows the keys of the list."
+msgstr "F1 shows the keys of the list."
+
+msgid "Keys of the list"
+msgstr "Keys of the list"
+
+msgid "Move in the list (Shift: select more)"
+msgstr "Move in the list (Shift: select more)"
+
+msgid "First / last download"
+msgstr "First / last download"
+
+msgid "Space"
+msgstr "Space"
+
+msgid "Stop or resume the selected download"
+msgstr "Stop or resume the selected download"
+
+msgid "Open (or show its progress)"
+msgstr "Open (or show its progress)"
+
+msgid "Move / Rename"
+msgstr "Move / Rename"
+
+msgid "Resume / stop"
+msgstr "Resume / stop"
+
+msgid "Copy the address / add a copied link"
+msgstr "Copy the address / add a copied link"
+
+msgid "New download / batch download"
+msgstr "New download / batch download"
+
+msgid "Select all / delete"
+msgstr "Select all / delete"
+
+msgid "Find / find next"
+msgstr "Find / find next"
+
+msgid "Close"
+msgstr "إغلاق"
 
 msgid "Download File Info"
 msgstr "معلومات ملف التحميل"
@@ -330,6 +357,24 @@ msgstr "الوصف"
 
 msgid "optional note"
 msgstr "ملاحظة اختيارية"
+
+msgid "Checksum"
+msgstr "Checksum"
+
+msgid "MD5, SHA-1 or SHA-256 from the site (optional): checked at the end"
+msgstr "MD5, SHA-1 or SHA-256 from the site (optional): checked at the end"
+
+msgid "Download only a part"
+msgstr "Download only a part"
+
+msgid "From"
+msgstr "من"
+
+msgid "To"
+msgstr "إلى"
+
+msgid "Cut at the nearest key picture (a second or two before)"
+msgstr "Cut at the nearest key picture (a second or two before)"
 
 msgid "Use authorization"
 msgstr "استخدام تسجيل الدخول"
@@ -384,12 +429,6 @@ msgstr "https://www.site.com/pictures/img*.jpg"
 
 msgid "Letters (a-z) instead of numbers"
 msgstr "حروف (a-z) بدلاً من الأرقام"
-
-msgid "From"
-msgstr "من"
-
-msgid "To"
-msgstr "إلى"
 
 msgid "Wildcard size"
 msgstr "عدد الخانات"
@@ -474,9 +513,6 @@ msgstr "بجوار الساعة"
 
 msgid "Pause"
 msgstr "إيقاف مؤقت"
-
-msgid "Close"
-msgstr "إغلاق"
 
 msgid "Start positions and download progress by connections"
 msgstr "مواضع البدء وتقدّم التحميل لكل اتصال"
@@ -901,6 +937,15 @@ msgstr "التورنت"
 msgid "Window opacity"
 msgstr "شفافية النافذة"
 
+msgid "Theme"
+msgstr "المظهر"
+
+msgid "Dark"
+msgstr "داكن"
+
+msgid "Light"
+msgstr "فاتح"
+
 msgid "Text size"
 msgstr "حجم الخط"
 
@@ -909,18 +954,6 @@ msgstr "الخط"
 
 msgid "Default (Segoe UI)"
 msgstr "الافتراضي (Segoe UI)"
-
-msgid "Background picture"
-msgstr "صورة الخلفية"
-
-msgid "none (the theme's colors)"
-msgstr "بدون (ألوان المظهر)"
-
-msgid "Browse…"
-msgstr "استعراض…"
-
-msgid "Picture visibility"
-msgstr "وضوح الصورة"
 
 msgid "Launch EdsDown on Windows startup"
 msgstr "تشغيل EdsDown مع بدء ويندوز"
@@ -1005,6 +1038,9 @@ msgstr "أصغر صوت (كيلوبايت)"
 
 msgid "Main download folder"
 msgstr "مجلد التحميل الرئيسي"
+
+msgid "Browse…"
+msgstr "استعراض…"
 
 msgid "Sort files into folders by category (Video, Music, Programs, Compressed, Documents, Images…)"
 msgstr "ترتيب الملفات في مجلدات حسب التصنيف (فيديو، موسيقى، برامج، مضغوطة، مستندات، صور…)"

@@ -317,12 +317,19 @@ fn run() -> anyhow::Result<()> {
     }
     // a .torrent file / magnet link opened with EdsDown (double click)
     let open_torrent = std::env::args().skip(1).find(|a| api::torrent_source_ok(a));
+    // EdsDown.exe /d URL ... (a command line, see api::CmdLine)
+    let command = api::CmdLine::parse(&std::env::args().skip(1).collect::<Vec<_>>());
     // One instance only: if the port is taken by us, bring that one to front.
     let server = match first {
         Ok(s) => Some(s),
         Err(_) => {
             if let Some(src) = &open_torrent {
                 if api::notify_open_torrent(port, src) {
+                    return Ok(());
+                }
+            }
+            if let Some(c) = &command {
+                if api::notify_command(port, c) {
                     return Ok(());
                 }
             }
@@ -720,6 +727,10 @@ fn run() -> anyhow::Result<()> {
         // opened from Windows with a torrent: its window, once everything is up
         Timer::single_shot(Duration::from_millis(500), move || torrent_ui::open_source(&src));
     }
+    if let Some(c) = command {
+        let ui = ui.clone();
+        Timer::single_shot(Duration::from_millis(600), move || run_command(&ui, c));
+    }
     {
         // a .torrent file dropped on the window
         winfx::on_files_dropped(main.window(), |path| {
@@ -990,6 +1001,30 @@ fn wire_main(ui: &Ui) {
         let ui = ui.clone();
         main.on_row_clicked(move |id, ctrl, shift| {
             row_clicked(&ui, id as u64, ctrl, shift);
+            refresh(&ui);
+        });
+    }
+    {
+        // arrows, Page Up / Down, Home / End in the list
+        let ui = ui.clone();
+        main.on_move_selection(move |delta, shift| {
+            let order = visible_ids(&ui);
+            if order.is_empty() {
+                return;
+            }
+            let last = order.len() as i64 - 1;
+            let cur = ui.ctx.main.upgrade().map(|m| m.get_selected_id()).filter(|id| *id >= 0).and_then(|id| order.iter().position(|x| *x == id as u64));
+            let next = match cur {
+                None if delta > 0 => 0,
+                None => last,
+                Some(i) => (i as i64 + delta as i64).clamp(0, last),
+            } as usize;
+            row_clicked(&ui, order[next], false, shift);
+            if let Some(m) = ui.ctx.main.upgrade() {
+                m.set_selected_id(order[next] as i32);
+                m.set_scroll_to(next as i32);
+                m.invoke_scroll_to_row();
+            }
             refresh(&ui);
         });
     }
@@ -1370,6 +1405,44 @@ thread_local! {
     static LAST_API_ADD: RefCell<Option<(String, std::time::Instant)>> = const { RefCell::new(None) };
 }
 
+/// A command line (EdsDown.exe /d URL /p folder /f name /a /n /s /q).
+fn run_command(ui: &Ui, c: api::CmdLine) {
+    let ctx = &ui.ctx;
+    if let Some(url) = c.url.clone() {
+        if c.silent || c.queue_only {
+            // no window: started at once, or put in the main queue
+            let queue = c.queue_only.then(|| ctx.mgr.settings().queues.first().map(|q| q.id)).flatten();
+            ctx.mgr.add(NewDownload {
+                url,
+                file_name: c.file.clone().filter(|f| !f.trim().is_empty()),
+                save_dir: c.folder.clone().filter(|f| !f.trim().is_empty()).map(PathBuf::from),
+                queue,
+                start: !c.queue_only,
+                ..Default::default()
+            });
+            refresh(ui);
+        } else {
+            open_add_dialog(ctx, url, RequestHeaders::default(), c.file.clone(), VideoExtra::default());
+            if let (Some(folder), Some(d)) = (c.folder.as_deref().filter(|f| !f.trim().is_empty()), ctx.add.upgrade()) {
+                let name = PathBuf::from(d.get_save_as().as_str()).file_name().map(|n| n.to_os_string()).unwrap_or_default();
+                d.set_save_as(PathBuf::from(folder).join(name).display().to_string().into());
+            }
+        }
+    }
+    if c.start_queue {
+        if let Some(q) = ctx.mgr.settings().queues.first().map(|q| q.id) {
+            ctx.mgr.start_queue(q);
+        }
+    }
+    if c.quit_after {
+        // "/q": close EdsDown when the downloads are done
+        ctx.mgr.set_when_all_done(edsdown_engine::config::AfterDone::Exit);
+        if let Some(m) = ctx.main.upgrade() {
+            m.set_all_done(completion_index(AfterDone::Exit));
+        }
+    }
+}
+
 /// A request from the browser extension.
 fn handle_api(ui: &Ui, event: api::ApiEvent) {
     match event {
@@ -1379,6 +1452,7 @@ fn handle_api(ui: &Ui, event: api::ApiEvent) {
             let _ = slint::quit_event_loop();
         }
         api::ApiEvent::OpenTorrent(s) => torrent_ui::open_source(&s),
+        api::ApiEvent::Command(c) => run_command(ui, c),
         api::ApiEvent::Playlist(url) => playlist::open_url(ui, &url),
         api::ApiEvent::Links(l) => grab::open_links(ui, l),
         api::ApiEvent::Add(req) => {
@@ -2319,6 +2393,11 @@ pub(crate) fn open_add_dialog(ctx: &Ctx, url: String, headers: RequestHeaders, n
         .into(),
     );
     d.set_info(t("Paste a link and press Check").into());
+    d.set_checksum(SharedString::new());
+    d.set_clip_on(false);
+    d.set_clip_from(SharedString::new());
+    d.set_clip_to(SharedString::new());
+    d.set_clip_error(SharedString::new());
     d.set_can_use_browser(false);
     d.set_info_error(false);
     d.set_probing(false);
@@ -2462,6 +2541,27 @@ fn confirm_add(ui: &Ui, start: bool) {
         .map(|n| with_extension_of(&n.to_string_lossy(), &suggested))
         .filter(|n| !n.trim().is_empty());
     let dir = save_as.parent().map(Path::to_path_buf).filter(|p| !p.as_os_str().is_empty());
+    // "Download only a part": its times must make sense
+    let clip = if d.get_clip_on() && matches!(d.get_kind().as_str(), "video" | "audio") {
+        let from = edsdown_engine::model::parse_time(&d.get_clip_from()).unwrap_or(0.0);
+        match edsdown_engine::model::parse_time(&d.get_clip_to()).and_then(|to| edsdown_engine::model::Clip::new(from, to)) {
+            Some(c) => Some(c),
+            None => {
+                d.set_clip_error(t("Write the times as 1:30 or 1:02:03 (the end after the start)").into());
+                return;
+            }
+        }
+    } else {
+        None
+    };
+    d.set_clip_error(SharedString::new());
+    // a checksum to check at the end: it must be one
+    let checksum = d.get_checksum().trim().to_string();
+    if !checksum.is_empty() && edsdown_engine::verify::normalize_checksum(&checksum).is_none() {
+        d.set_info(t("The checksum is not an MD5, SHA-1, SHA-256 or SHA-512 (letters 0-9 and a-f)").into());
+        d.set_info_error(true);
+        return;
+    }
     let settings = ctx.mgr.settings();
     if d.get_remember_path() {
         if let Some(dir) = &dir {
@@ -2510,17 +2610,27 @@ fn confirm_add(ui: &Ui, start: bool) {
             early: false,
             start,
             torrent_select: None,
+            clip,
+            checksum: (!checksum.is_empty()).then_some(checksum),
         }
     };
     let _ = d.hide();
     open_next(ctx);
-    let early = ctx.add_state.lock().unwrap().early_id.take();
+    let mut early = ctx.add_state.lock().unwrap().early_id.take();
+    if req.clip.is_some() {
+        // it began downloading the whole video while the window was open:
+        // a part of it starts again on its own (only the part is fetched)
+        if let Some(id) = early.take() {
+            ctx.mgr.remove(id, true);
+        }
+    }
     if let Some(id) = early {
         if ctx.mgr.get(id).map(|v| v.url == url || v.parent_page.as_deref() == Some(url.as_str())).unwrap_or(false)
             || ctx.add_state.lock().unwrap().origin_url == url
         {
             let dir = req.save_dir.clone().unwrap_or_else(|| settings.dir_for("General"));
             let name = req.file_name.clone().unwrap_or_default();
+            ctx.mgr.set_checksum(id, req.checksum.as_deref());
             if let Err(e) = ctx.mgr.retarget(id, &dir, &name, req.description.clone(), req.headers.auth.clone()) {
                 message(&tf("Could not change where it is saved: {}", &[&format!("{e:#}")]));
             }
@@ -3023,74 +3133,85 @@ pub(crate) fn err_text(e: &str) -> String {
 
 /// Parts of the engine's error texts (longest first: a shorter one never
 /// eats into a longer one).
-pub(crate) const ERROR_PARTS: [&str; 68] = [
-    "open the .torrent link in the browser: the add-in sends the saved file to the torrent window",
+pub(crate) const ERROR_PARTS: [&str; 79] = [
     "the server sent a web page instead of the program (sign in or open the link in the browser first)",
-    "the server asks for a user name and password (HTTP 401)",
-    "aria2c.exe is missing. EdsDown gets it by itself in a minute (internet needed), then try again",
     "yt-dlp.exe is missing. EdsDown gets it by itself in a minute (internet needed), then try again",
-    "live streams are not supported (the playlist has no end)",
-    "the file on the server changed during the download",
-    "the server sent the wrong part of the file",
-    "the server did not say which part of the file it sent",
+    "aria2c.exe is missing. EdsDown gets it by itself in a minute (internet needed), then try again",
+    "open the .torrent link in the browser: the add-in sends the saved file to the torrent window",
     "the downloaded update was changed on the disk, so it is not installed",
+    "a file inside the ZIP is missing (part of the download never came)",
+    "the 7z file was never finished (its list of files is missing)",
+    "the 7z file is cut short (its list of files is past its end)",
     "the update is not signed by EdsDown, so it is not installed",
+    "live streams are not supported (the playlist has no end)",
+    "the 7z file is damaged (its list of files is not there)",
+    "the server asks for a user name and password (HTTP 401)",
+    "the server did not say which part of the file it sent",
+    "the address of a finished download can't be changed",
+    "a part of the stream is shorter than its list says",
+    "the file on the server changed during the download",
+    "the part asked for is after the end of the video",
+    "the list of files of the ZIP points past its end",
+    "a file with this name is already in that folder",
     "download ended before all parts were received",
     "no downloadable video was found on this page",
-    "the program arrived damaged",
-    "download it again",
-    "start it again",
-    "server did not accept the byte range",
     "the link has expired or the file was removed",
-    "use \"Refresh download address\"",
-    "the server did not answer (timed out)",
-    "this stream is DRM protected",
-    "and cannot be downloaded",
-    "a part of the stream is shorter than its list says",
-    "a part of the stream came incomplete",
+    "the server sent the wrong part of the file",
+    "ffmpeg could not cut the part of the video",
     "the stream's list has a broken byte range",
-    "the stream's list is too big",
-    "the stream has too many parts",
-    "ffmpeg could not merge video and audio",
-    "ffmpeg could not make the MP3 file",
-    "ffmpeg could not make the MP4 file",
-    "ffmpeg could not prepare the preview",
-    "a file with this name is already in that folder",
     "could not move the partly downloaded data",
-    "the address of a finished download can't be changed",
-    "only finished downloads can be moved",
-    "use Move / Rename for finished files",
+    "the list of files of the ZIP is damaged",
+    "a file inside the ZIP goes past its end",
+    "ffmpeg could not merge video and audio",
+    "the server did not answer (timed out)",
+    "a part of the stream came incomplete",
     "this quality is not offered any more",
+    "yt-dlp returned something unexpected",
+    "ffmpeg could not prepare the preview",
+    "server did not accept the byte range",
+    "use Move / Rename for finished files",
+    "the file does not match its checksum",
+    "only finished downloads can be moved",
+    "ffmpeg could not make the MP4 file",
+    "ffmpeg could not make the MP3 file",
+    "the end of the ZIP file is missing",
     "this download has no audio stream",
+    "use \"Refresh download address\"",
     "the main queue can't be deleted",
+    "the .torrent file can't be read",
     "the proxy address is not valid",
-    "not enough room on the disk",
-    "the file could not be moved",
+    "aria2 did not take the torrent",
+    "could not decrypt stream part",
+    "the torrent file is cut short",
+    "the stream has too many parts",
+    "this stream is DRM protected",
+    "the stream's list is too big",
     "could not connect to server",
-    "connection closed early",
-    "connection timed out",
+    "the program arrived damaged",
     "slow connection, made again",
-    "server answered HTTP",
-    "could not start ffmpeg",
+    "not enough room on the disk",
+    "the torrent program stopped",
+    "the file could not be moved",
+    "this torrent has no files",
+    "the playlist has no parts",
+    "and cannot be downloaded",
+    "not a valid HLS playlist",
+    "stop the download first",
+    "connection closed early",
+    "could not load playlist",
+    "the torrent was stopped",
     "could not start yt-dlp",
+    "could not start ffmpeg",
     "could not start aria2c",
     "yt-dlp.exe is missing",
-    "yt-dlp returned something unexpected",
-    "could not load playlist",
-    "not a valid HLS playlist",
-    "could not decrypt stream part",
-    "the playlist has no parts",
-    "not a torrent file",
-    "the .torrent file can't be read",
-    "the torrent file is cut short",
-    "this torrent has no files",
-    "the torrent program stopped",
-    "the torrent was stopped",
+    "server answered HTTP",
+    "connection timed out",
     "aria2c did not start",
-    "aria2 did not take the torrent",
-    "stop the download first",
-    "download not found",
     "download was removed",
+    "download not found",
+    "not a torrent file",
+    "download it again",
+    "start it again",
     "trying again",
 ];
 

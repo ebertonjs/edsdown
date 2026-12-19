@@ -50,21 +50,42 @@ pub fn format_for(file_name: &str) -> &'static str {
         "webm" => "webm",
         "mkv" => "matroska",
         "m4a" | "mp4" | "m4v" | "mov" => "mp4",
+        "mp3" => "mp3",
+        "ts" => "mpegts",
         _ => "matroska",
     }
 }
 
 pub fn merge(video: &Path, audio: &Path, output: &Path, final_name: &str) -> anyhow::Result<()> {
+    merge_part(video, audio, output, final_name, None)
+}
+
+/// ffmpeg's "-ss A -to B" for an input: only that time of it (seconds).
+fn clip_args(cmd: &mut Command, clip: Option<(f64, f64)>) {
+    if let Some((a, b)) = clip {
+        cmd.args(["-ss", &format!("{:.3}", a.max(0.0)), "-to", &format!("{:.3}", b.max(a))]);
+    }
+}
+
+/// `merge`, keeping only the time from A to B (seconds) when `clip` is set.
+/// Nothing is re-encoded: the part starts at the picture before A that a
+/// player can start from (a second or two before it at most).
+pub fn merge_part(video: &Path, audio: &Path, output: &Path, final_name: &str, clip: Option<(f64, f64)>) -> anyhow::Result<()> {
     let Some(ffmpeg) = find_ffmpeg() else {
         bail!("{MISSING}");
     };
     let format = format_for(final_name);
     let mut cmd = Command::new(&ffmpeg);
-    cmd.args(["-hide_banner", "-loglevel", "error", "-y", "-i"])
-        .arg(video)
-        .arg("-i")
+    cmd.args(["-hide_banner", "-loglevel", "error", "-y"]);
+    clip_args(&mut cmd, clip);
+    cmd.arg("-i").arg(video);
+    clip_args(&mut cmd, clip);
+    cmd.arg("-i")
         .arg(audio)
         .args(["-map", "0:v:0", "-map", "1:a:0", "-c", "copy"]);
+    if clip.is_some() {
+        cmd.args(["-avoid_negative_ts", "make_zero"]);
+    }
     // no "-movflags +faststart": it rewrites the whole file a second time
     // only to help streaming over the web; a local file plays the same
     cmd.args(["-f", format]).arg(output);
@@ -74,6 +95,32 @@ pub fn merge(video: &Path, audio: &Path, output: &Path, final_name: &str) -> any
         let err = String::from_utf8_lossy(&out.stderr);
         let last = err.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("unknown error");
         bail!("ffmpeg could not merge video and audio: {last}");
+    }
+    Ok(())
+}
+
+/// "Download a part of a video": only the time from A to B (seconds) of a
+/// downloaded file, into `output` (same kind of file). Nothing is
+/// re-encoded (see `merge_part`).
+pub fn cut(input: &Path, output: &Path, final_name: &str, clip: (f64, f64)) -> anyhow::Result<()> {
+    let Some(ffmpeg) = find_ffmpeg() else {
+        bail!("{MISSING}");
+    };
+    let mut cmd = Command::new(&ffmpeg);
+    cmd.args(["-hide_banner", "-loglevel", "error", "-y"]);
+    clip_args(&mut cmd, Some(clip));
+    cmd.arg("-i")
+        .arg(input)
+        .args(["-map", "0:v?", "-map", "0:a?", "-c", "copy", "-avoid_negative_ts", "make_zero", "-f", format_for(final_name)])
+        .arg(output);
+    hide_window(&mut cmd);
+    let out = cmd.output().context("could not start ffmpeg")?;
+    let made = std::fs::metadata(output).map(|m| m.len() > 0).unwrap_or(false);
+    if !out.status.success() || !made {
+        let _ = std::fs::remove_file(output);
+        let err = String::from_utf8_lossy(&out.stderr);
+        let last = err.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("unknown error");
+        bail!("ffmpeg could not cut the part of the video: {last}");
     }
     Ok(())
 }

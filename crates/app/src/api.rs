@@ -127,6 +127,77 @@ pub enum ApiEvent {
     /// the setup of a new version wants the program closed (it saves
     /// everything first; the downloads go on after the update)
     Quit,
+    /// EdsDown.exe run with /d, /s... while it was already open
+    Command(CmdLine),
+}
+
+/// What the command line asks for (like other download managers):
+///
+/// ```text
+/// EdsDown.exe /d URL [/p FOLDER] [/f FILE NAME] [/a] [/n] [/q] [/s]
+///   /d URL   download this address
+///   /p       into this folder          /f   with this file name
+///   /a       only put it in the main queue (do not start it)
+///   /n       no window: start at once (or queue it with /a)
+///   /s       start the main queue      /q   close EdsDown when it is done
+/// ```
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, Deserialize)]
+pub struct CmdLine {
+    pub url: Option<String>,
+    pub folder: Option<String>,
+    pub file: Option<String>,
+    pub queue_only: bool,
+    pub silent: bool,
+    pub start_queue: bool,
+    pub quit_after: bool,
+}
+
+impl CmdLine {
+    /// The program's arguments (after its own name); None when there is no
+    /// command in them (a torrent, --background...).
+    pub fn parse(args: &[String]) -> Option<CmdLine> {
+        let mut c = CmdLine::default();
+        let mut it = args.iter().peekable();
+        let mut any = false;
+        while let Some(a) = it.next() {
+            let flag = a.strip_prefix('/').or_else(|| a.strip_prefix('-')).map(|f| f.to_ascii_lowercase());
+            match flag.as_deref() {
+                Some("d") => c.url = it.next().map(|v| v.trim().to_string()),
+                Some("p") => c.folder = it.next().map(|v| v.trim().trim_matches('"').to_string()),
+                Some("f") => c.file = it.next().map(|v| v.trim().trim_matches('"').to_string()),
+                Some("a") => c.queue_only = true,
+                Some("n") => c.silent = true,
+                Some("s") => c.start_queue = true,
+                Some("q") => c.quit_after = true,
+                _ => continue,
+            }
+            any = true;
+        }
+        let url_ok = c.url.as_deref().map(|u| u.starts_with("http://") || u.starts_with("https://")).unwrap_or(false);
+        if !url_ok {
+            c.url = None;
+        }
+        (any && (c.url.is_some() || c.start_queue)).then_some(c)
+    }
+}
+
+/// Hand a command line over to the copy that is open. true = it took it.
+pub fn notify_command(port: u16, cmd: &CmdLine) -> bool {
+    let Ok(mut s) = TcpStream::connect_timeout(&([127, 0, 0, 1], port).into(), Duration::from_millis(800)) else {
+        return false;
+    };
+    let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
+    let body = serde_json::to_string(cmd).unwrap_or_default();
+    let req = format!(
+        "POST /command HTTP/1.1\r\nHost: 127.0.0.1\r\nX-EdsDown: 1\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    );
+    if s.write_all(req.as_bytes()).is_err() {
+        return false;
+    }
+    let mut buf = String::new();
+    let _ = s.read_to_string(&mut buf);
+    buf.starts_with("HTTP/1.1 200")
 }
 
 /// Ask the copy of the program that is open to close (for the setup).
@@ -384,6 +455,19 @@ fn handle(mut req: Request, config: &impl Fn() -> String, on_event: &impl Fn(Api
                 _ => reply(req, 400, r#"{"error":"invalid request"}"#),
             }
         }
+        (Method::Post, "/command") => {
+            let mut body = String::new();
+            if req.as_reader().take(1 << 16).read_to_string(&mut body).is_err() {
+                return reply(req, 400, r#"{"error":"bad body"}"#);
+            }
+            match serde_json::from_str::<CmdLine>(&body) {
+                Ok(c) if c.url.as_deref().is_none_or(|u| u.starts_with("http://") || u.starts_with("https://")) => {
+                    on_event(ApiEvent::Command(c));
+                    reply(req, 200, r#"{"ok":true}"#)
+                }
+                _ => reply(req, 400, r#"{"error":"invalid request"}"#),
+            }
+        }
         (Method::Post, "/quit") => {
             on_event(ApiEvent::Quit);
             reply(req, 200, r#"{"ok":true,"app":"EdsDown"}"#)
@@ -495,5 +579,26 @@ mod tests {
         assert!(origin_allowed(Some("moz-extension://1234-5678")));
         assert!(!origin_allowed(Some("https://evil.example")));
         assert!(!origin_allowed(Some("null")));
+    }
+}
+
+#[cfg(test)]
+mod cmd_tests {
+    use super::CmdLine;
+    fn args(s: &[&str]) -> Vec<String> {
+        s.iter().map(|x| x.to_string()).collect()
+    }
+    #[test]
+    fn command_line() {
+        let c = CmdLine::parse(&args(&["/d", "https://x.org/a.zip", "/p", "D:\\Baixados", "/f", "b.zip", "/n"])).unwrap();
+        assert_eq!(c.url.as_deref(), Some("https://x.org/a.zip"));
+        assert_eq!(c.folder.as_deref(), Some("D:\\Baixados"));
+        assert_eq!(c.file.as_deref(), Some("b.zip"));
+        assert!(c.silent && !c.queue_only);
+        assert_eq!(CmdLine::parse(&args(&["/s"])).map(|c| c.start_queue), Some(true));
+        // nothing to do / not a web address / other arguments
+        assert!(CmdLine::parse(&args(&["--background"])).is_none());
+        assert!(CmdLine::parse(&args(&["/d", "file:///c:/x"])).is_none());
+        assert!(CmdLine::parse(&args(&["C:\\x.torrent"])).is_none());
     }
 }

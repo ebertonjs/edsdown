@@ -1,9 +1,11 @@
-// EdsDown – colors and sizes: one professional dark theme (flat slate
-// surfaces, a single blue accent, Inter).
+// EdsDown – colors and sizes. "Sinal": a light theme of paper and ink with
+// a deep fiber-teal accent (and the same at night), IBM Plex Sans with
+// figures of equal width for the numbers that change.
 
 export global Theme {
     in-out property <int> mode: 9;
-    out property <bool> dark: true;
+    // 10 = light ("Sinal"), anything else = dark
+    out property <bool> dark: mode != 10;
     // kept for windows written for the earlier looks (always on)
     out property <bool> netlab: true;
     // Options > Appearance > Text size / Font
@@ -12,59 +14,59 @@ export global Theme {
     // gradient, so rounded buttons use one plain color there
     in-out property <bool> gradients: true;
     in-out property <string> font-family: "";
-    // the program's language is written in Latin letters (Inter has no
-    // Cyrillic / Arabic here)
+    // the program's language is written in Latin letters (Plex Sans here
+    // has no Arabic: Windows' own font then)
     in-out property <bool> latin: true;
     // a picture behind the main window: how much of it shows through (0..0.8)
     in-out property <float> glass-strength: 0;
     // Arabic: every window reads from right to left
     in-out property <bool> rtl: false;
 
-    // ---- EdsDown Pro: flat dark slate, one blue accent
-    // surfaces
-    out property <color> bg: #0b1220;
+    // ---- "Sinal": light paper and ink with a deep fiber teal; the dark
+    // theme is the same at night. Every color comes from here.
+    out property <color> bg: dark ? #0d1318 : #eef2f5;
     out property <color> bg-a: bg;
     out property <color> bg-b: bg;
-    out property <color> surface: #111a2e;
-    out property <color> surface-2: #16213a;
-    out property <color> surface-3: #1c2945;
-    out property <color> text: #e6edf7;
-    out property <color> text-2: #b6c2d6;
-    out property <color> muted: #8a98b3;
+    out property <color> surface: dark ? #141c23 : #ffffff;
+    out property <color> surface-2: dark ? #1a242c : #f5f7f9;
+    out property <color> surface-3: dark ? #212d37 : #e9eef2;
+    out property <color> text: dark ? #e3e9ee : #0f1b26;
+    out property <color> text-2: dark ? #b3c0cb : #3a4a58;
+    out property <color> muted: dark ? #8797a5 : #627386;
     out property <color> glass: surface;
     out property <color> glass-2: surface-2;
-    out property <color> glass-hi: #ffffff0a;
-    out property <color> side: #0e1626;
+    out property <color> glass-hi: transparent;
+    out property <color> side: dark ? #10171d : #ffffff;
     out property <color> side-text: text;
-    out property <color> stroke: #23304a;
-    out property <color> stroke-2: #2e3d5c;
-    out property <color> rule: #1e2a42;
-    out property <color> shadow: #00000059;
-    out property <color> btn: surface-2;
-    out property <color> btn-hover: surface-3;
-    out property <color> btn-press: #22325a;
-    out property <color> btn-ico: #c5d0e3;
-    out property <color> track: #1f2a40;
+    out property <color> stroke: dark ? #24313b : #d9e0e6;
+    out property <color> stroke-2: dark ? #2f3e4a : #c5cfd8;
+    out property <color> rule: dark ? #1c262e : #e7ecf0;
+    out property <color> shadow: dark ? #00000066 : #0f1b261f;
+    out property <color> btn: dark ? #1a242c : #f2f5f7;
+    out property <color> btn-hover: dark ? #23303a : #e6ecf0;
+    out property <color> btn-press: dark ? #2b3a46 : #d9e1e7;
+    out property <color> btn-ico: dark ? #b3c0cb : #3a4a58;
+    out property <color> track: dark ? #22303a : #e1e7ec;
     out property <color> tile: surface;
-    out property <color> tooltip: #050a14f2;
-    out property <color> tooltip-text: #ffffff;
-    // the one accent
-    out property <color> primary: #3b82f6;
-    out property <color> primary-hover: #4c8ef7;
-    out property <color> primary-press: #2563eb;
-    out property <color> on-primary: #ffffff;
-    out property <color> chip-on: #3b82f626;
-    out property <color> chip-on-line: #3b82f6;
-    out property <color> chip-on-text: #e6edf7;
+    out property <color> tooltip: dark ? #e3e9ee : #0f1b26;
+    out property <color> tooltip-text: dark ? #0d1318 : #ffffff;
+    // the one accent: fiber teal
+    out property <color> primary: dark ? #2fb5b0 : #0a7a80;
+    out property <color> primary-hover: dark ? #46c4bf : #0b8c93;
+    out property <color> primary-press: dark ? #229c97 : #07656a;
+    out property <color> on-primary: dark ? #062226 : #ffffff;
+    out property <color> chip-on: dark ? #2fb5b026 : #0a7a801c;
+    out property <color> chip-on-line: primary;
+    out property <color> chip-on-text: dark ? #bdeeec : #07565a;
     // states and file types
     out property <color> blue: primary;
-    out property <color> orange: #f59e0b;
-    out property <color> green: #22c55e;
-    out property <color> red: #ef4444;
-    out property <color> purple: #a78bfa;
-    out property <length> r-card: 10px;
-    out property <length> r-panel: 10px;
-    out property <length> r-ctl: 8px;
+    out property <color> orange: dark ? #f0a93b : #b86e00;
+    out property <color> green: dark ? #3cc67c : #1e8e4f;
+    out property <color> red: dark ? #f06a6a : #c93c3c;
+    out property <color> purple: dark ? #a495f2 : #6d5bd0;
+    out property <length> r-card: 8px;
+    out property <length> r-panel: 8px;
+    out property <length> r-ctl: 6px;
 
     // ---- names the dialogs use
     out property <color> window: bg;
@@ -78,12 +80,12 @@ export global Theme {
     out property <color> header-top: surface-2;
     out property <color> header-bottom: surface-2;
     out property <color> accent: primary;
-    out property <color> select: #3b82f624;
-    out property <color> select-line: #3b82f6;
-    out property <color> hover: #ffffff08;
+    out property <color> select: chip-on;
+    out property <color> select-line: primary;
+    out property <color> hover: dark ? #ffffff0a : #0f1b260a;
     out property <color> ok: green;
     out property <color> warn: orange;
     out property <color> err: red;
     out property <color> bar-bg: track;
-    out property <color> input-bg: #0e1626;
+    out property <color> input-bg: dark ? #0f161c : #ffffff;
 }

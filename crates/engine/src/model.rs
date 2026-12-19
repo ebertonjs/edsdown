@@ -48,6 +48,55 @@ pub enum DownloadKind {
     Torrent,
 }
 
+/// "Download a part of a video": the time to keep, in seconds.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Clip {
+    pub start: f64,
+    pub end: f64,
+}
+
+impl Clip {
+    /// A usable part (from before to after, at least half a second long).
+    pub fn new(start: f64, end: f64) -> Option<Clip> {
+        (start.is_finite() && end.is_finite() && start >= 0.0 && end - start >= 0.5).then_some(Clip { start, end })
+    }
+    pub fn pair(&self) -> (f64, f64) {
+        (self.start, self.end)
+    }
+}
+
+/// "1:02:03", "2:03", "75" or "75.5" in seconds.
+pub fn parse_time(s: &str) -> Option<f64> {
+    let s = s.trim().replace(',', ".");
+    if s.is_empty() {
+        return None;
+    }
+    let mut total = 0.0f64;
+    let parts: Vec<&str> = s.split(':').collect();
+    if parts.len() > 3 {
+        return None;
+    }
+    for (i, p) in parts.iter().enumerate() {
+        let v: f64 = p.trim().parse().ok()?;
+        if v < 0.0 || (i > 0 && v >= 60.0) {
+            return None;
+        }
+        total = total * 60.0 + v;
+    }
+    Some(total)
+}
+
+/// Seconds as "1:02:03" / "2:03".
+pub fn format_time(t: f64) -> String {
+    let t = t.max(0.0).round() as u64;
+    let (h, m, s) = (t / 3600, t / 60 % 60, t % 60);
+    if h > 0 {
+        format!("{h}:{m:02}:{s:02}")
+    } else {
+        format!("{m}:{s:02}")
+    }
+}
+
 /// Extra request data, usually handed over by the browser extension so that
 /// downloads behind a login work exactly like in the browser.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -118,6 +167,11 @@ pub struct NewDownload {
     pub start: bool,
     /// torrents: the files to get, 1-based ("1,3,4"); None = all
     pub torrent_select: Option<String>,
+    /// videos: only this part of it ("Download a part of a video")
+    pub clip: Option<Clip>,
+    /// the file's checksum as the site gives it (MD5, SHA-1, SHA-256 or
+    /// SHA-512, by its length): checked before the download is done
+    pub checksum: Option<String>,
 }
 
 /// Persisted state of one download.
@@ -202,6 +256,12 @@ pub struct DownloadRecord {
     /// it runs; a magnet link only knows them then)
     #[serde(default)]
     pub torrent_files: Vec<String>,
+    /// videos: only this part of it ("Download a part of a video")
+    #[serde(default)]
+    pub clip: Option<Clip>,
+    /// checksum to check before it is done (see `NewDownload::checksum`)
+    #[serde(default)]
+    pub checksum: Option<String>,
 }
 
 impl DownloadRecord {
@@ -360,5 +420,22 @@ pub fn fmt_duration(secs: u64) -> String {
         format!("{m}m {s:02}s")
     } else {
         format!("{s}s")
+    }
+}
+
+#[cfg(test)]
+mod time_tests {
+    use super::*;
+    #[test]
+    fn times() {
+        assert_eq!(parse_time("1:02:03"), Some(3723.0));
+        assert_eq!(parse_time("2:03"), Some(123.0));
+        assert_eq!(parse_time(" 75,5 "), Some(75.5));
+        assert_eq!(parse_time("1:75"), None);
+        assert_eq!(parse_time(""), None);
+        assert_eq!(format_time(3723.0), "1:02:03");
+        assert_eq!(format_time(123.4), "2:03");
+        assert!(Clip::new(10.0, 10.2).is_none());
+        assert!(Clip::new(10.0, 20.0).is_some());
     }
 }

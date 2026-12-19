@@ -55,12 +55,6 @@ msgstr "Propriedades"
 msgid "Remove"
 msgstr "Remover"
 
-msgid "Stop queue"
-msgstr "Parar fila"
-
-msgid "Start queue"
-msgstr "Iniciar fila"
-
 msgid "Downloading · {} left"
 msgstr "Baixando · faltam {}"
 
@@ -104,7 +98,7 @@ msgid "Status"
 msgstr "Status"
 
 msgid "Time left"
-msgstr "Tempo restante"
+msgstr "Restante"
 
 msgid "Transfer rate"
 msgstr "Taxa de transferência"
@@ -193,44 +187,17 @@ msgstr "Excluir"
 msgid "New category…"
 msgstr "Nova categoria…"
 
+msgid "Start queue"
+msgstr "Iniciar fila"
+
+msgid "Stop queue"
+msgstr "Parar fila"
+
 msgid "Edit"
 msgstr "Editar"
 
-msgid "Download manager"
-msgstr "Gerenciador de downloads"
-
-msgid "New download"
-msgstr "Novo download"
-
-msgid "All"
-msgstr "Tudo"
-
-msgid "In progress"
-msgstr "Em andamento"
-
-msgid "Finished"
-msgstr "Concluídos"
-
-msgid "CATEGORIES"
-msgstr "CATEGORIAS"
-
-msgid "QUEUES"
-msgstr "FILAS"
-
-msgid "New queue"
-msgstr "Nova fila"
-
-msgid "TOTAL SPEED"
-msgstr "VELOCIDADE TOTAL"
-
-msgid "Options"
-msgstr "Opções"
-
-msgid "Batch"
-msgstr "Lote"
-
-msgid "Torrent"
-msgstr "Torrent"
+msgid "Search downloads…"
+msgstr "Buscar downloads…"
 
 msgid "Resume"
 msgstr "Retomar"
@@ -241,56 +208,41 @@ msgstr "Parar"
 msgid "Stop All"
 msgstr "Parar todos"
 
-msgid "Scheduler"
-msgstr "Agendador"
+msgid "Batch"
+msgstr "Lote"
 
-msgid "Limiter"
-msgstr "Limitador"
-
-msgid "Grabber"
-msgstr "Capturador"
+msgid "Torrent"
+msgstr "Torrent"
 
 msgid "Playlist"
 msgstr "Playlist"
 
-msgid "Search downloads…"
-msgstr "Buscar downloads…"
+msgid "Grabber"
+msgstr "Capturador"
+
+msgid "Scheduler"
+msgstr "Agendador"
+
+msgid "New download"
+msgstr "Novo download"
+
+msgid "Options"
+msgstr "Opções"
 
 msgid "More"
 msgstr "Mais"
 
-msgid "NAME"
-msgstr "NOME"
-
-msgid "SIZE"
-msgstr "TAMANHO"
-
-msgid "PROGRESS"
-msgstr "PROGRESSO"
-
-msgid "SPEED"
-msgstr "VELOCIDADE"
-
-msgid "TIME LEFT"
-msgstr "RESTANTE"
-
-msgid "DATE"
-msgstr "DATA"
-
-msgid "Nothing matches “{}”."
-msgstr "Nada corresponde a “{}”."
-
-msgid "No downloads yet"
-msgstr "Nenhum download ainda"
-
-msgid "Paste a link, click “New download”, or download something in your browser."
-msgstr "Cole um link, clique em “Novo download” ou baixe algo no navegador."
+msgid "Total speed"
+msgstr "Velocidade total"
 
 msgid "{} downloading"
 msgstr "{} baixando"
 
 msgid "Idle"
 msgstr "Parado"
+
+msgid "Last minute"
+msgstr "Último minuto"
 
 msgid "Today: {} · {}"
 msgstr "Hoje: {} · {}"
@@ -303,6 +255,81 @@ msgstr "Navegador conectado"
 
 msgid "Browser not connected"
 msgstr "Navegador desconectado"
+
+msgid "All"
+msgstr "Tudo"
+
+msgid "In progress"
+msgstr "Em andamento"
+
+msgid "Finished"
+msgstr "Concluídos"
+
+msgid "New queue"
+msgstr "Nova fila"
+
+msgid "Name"
+msgstr "Nome"
+
+msgid "Progress"
+msgstr "Progresso"
+
+msgid "Speed"
+msgstr "Velocidade"
+
+msgid "Date"
+msgstr "Data"
+
+msgid "Nothing matches “{}”."
+msgstr "Nada corresponde a “{}”."
+
+msgid "No downloads yet"
+msgstr "Nenhum download ainda"
+
+msgid "Paste a link, click “New download”, or download something in your browser."
+msgstr "Cole um link, clique em “Novo download” ou baixe algo no navegador."
+
+msgid "F1 shows the keys of the list."
+msgstr "F1 mostra as teclas da lista."
+
+msgid "Keys of the list"
+msgstr "Teclas da lista"
+
+msgid "Move in the list (Shift: select more)"
+msgstr "Andar na lista (Shift: seleciona mais)"
+
+msgid "First / last download"
+msgstr "Primeiro / último download"
+
+msgid "Space"
+msgstr "Espaço"
+
+msgid "Stop or resume the selected download"
+msgstr "Parar ou retomar o download selecionado"
+
+msgid "Open (or show its progress)"
+msgstr "Abrir (ou mostrar o progresso)"
+
+msgid "Move / Rename"
+msgstr "Mover / Renomear"
+
+msgid "Resume / stop"
+msgstr "Retomar / parar"
+
+msgid "Copy the address / add a copied link"
+msgstr "Copiar o endereço / adicionar um link copiado"
+
+msgid "New download / batch download"
+msgstr "Novo download / download em lote"
+
+msgid "Select all / delete"
+msgstr "Selecionar tudo / excluir"
+
+msgid "Find / find next"
+msgstr "Buscar / buscar o próximo"
+
+msgid "Close"
+msgstr "Fechar"
 
 msgid "Download File Info"
 msgstr "Informações do arquivo"
@@ -330,6 +357,24 @@ msgstr "Descrição"
 
 msgid "optional note"
 msgstr "nota opcional"
+
+msgid "Checksum"
+msgstr "Checksum"
+
+msgid "MD5, SHA-1 or SHA-256 from the site (optional): checked at the end"
+msgstr "MD5, SHA-1 ou SHA-256 do site (opcional): conferido no final"
+
+msgid "Download only a part"
+msgstr "Baixar só um trecho"
+
+msgid "From"
+msgstr "De"
+
+msgid "To"
+msgstr "Até"
+
+msgid "Cut at the nearest key picture (a second or two before)"
+msgstr "Corta no quadro-chave mais perto (um ou dois segundos antes)"
 
 msgid "Use authorization"
 msgstr "Usar autenticação"
@@ -384,12 +429,6 @@ msgstr "https://www.site.com/pictures/img*.jpg"
 
 msgid "Letters (a-z) instead of numbers"
 msgstr "Letras (a-z) em vez de números"
-
-msgid "From"
-msgstr "De"
-
-msgid "To"
-msgstr "Até"
 
 msgid "Wildcard size"
 msgstr "Largura do curinga"
@@ -474,9 +513,6 @@ msgstr "Perto do relógio"
 
 msgid "Pause"
 msgstr "Pausar"
-
-msgid "Close"
-msgstr "Fechar"
 
 msgid "Start positions and download progress by connections"
 msgstr "Posições iniciais e progresso por conexão"
@@ -901,6 +937,15 @@ msgstr "Torrents"
 msgid "Window opacity"
 msgstr "Opacidade da janela"
 
+msgid "Theme"
+msgstr "Tema"
+
+msgid "Dark"
+msgstr "Escuro"
+
+msgid "Light"
+msgstr "Claro"
+
 msgid "Text size"
 msgstr "Tamanho do texto"
 
@@ -909,18 +954,6 @@ msgstr "Fonte"
 
 msgid "Default (Segoe UI)"
 msgstr "Padrão (Segoe UI)"
-
-msgid "Background picture"
-msgstr "Imagem de fundo"
-
-msgid "none (the theme's colors)"
-msgstr "nenhuma (cores do tema)"
-
-msgid "Browse…"
-msgstr "Procurar…"
-
-msgid "Picture visibility"
-msgstr "Visibilidade da imagem"
 
 msgid "Launch EdsDown on Windows startup"
 msgstr "Abrir o EdsDown ao iniciar o Windows"
@@ -1005,6 +1038,9 @@ msgstr "Menor áudio (KB)"
 
 msgid "Main download folder"
 msgstr "Pasta principal de downloads"
+
+msgid "Browse…"
+msgstr "Procurar…"
 
 msgid "Sort files into folders by category (Video, Music, Programs, Compressed, Documents, Images…)"
 msgstr "Separar os arquivos em pastas por categoria (Vídeo, Música, Programas, Compactados, Documentos, Imagens…)"

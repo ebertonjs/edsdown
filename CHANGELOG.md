@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.5.0 — 2026-12-18
+
+Novidades:
+- Baixar só um trecho de um vídeo: marque "Baixar só um trecho" na janela de adicionar e escreva o início e o fim (1:30 ou 1:02:03). Funciona com MP4/WebM diretos, vídeos com áudio separado e HLS (m3u8, só as partes do trecho são baixadas). Corte sem reconverter, no quadro-chave mais perto.
+- Checksum: cole o MD5, SHA-1, SHA-256 ou SHA-512 do site e o arquivo é conferido no final; se não bater, o download avisa e começa limpo na próxima tentativa.
+- Arquivos ZIP e 7z são conferidos no final contra arquivo cortado ou corrompido.
+- Site que recusa por um momento (403/429) é chamado de novo sozinho, respeitando o Retry-After.
+- Atalhos de teclado: setas/Page Up/Page Down/Home/End, Espaço (parar/retomar), Alt+Enter, F2, Ctrl+R, Ctrl+P, Ctrl+O, Ctrl+C, Ctrl+V e F1 (lista de atalhos).
+- Linha de comando: `EdsDown /d LINK [/p PASTA] [/f NOME] [/a] [/n] [/s] [/q]` (/a só põe na fila, /n sem perguntar, /s inicia a fila, /q fecha ao terminar). Com o programa aberto, o pedido vai para a janela que já está rodando.
+
+Visual novo, "Sinal":
+- Tema claro (papel e tinta) com um verde-azulado de fibra óptica, e a versão escura (Opções > Aparência > Tema).
+- Fonte IBM Plex Sans; rótulos em frase, sem maiúsculas.
+- Topo com a velocidade total em destaque e o traço do último minuto ocupando a largura.
+- Filtros, categorias e filas em abas numa linha; progresso como uma linha fina no pé de cada linha da lista.
+- Logo e ícones novos em verde-azulado (programa, instalador, bandeja e extensão).
+- Extensão no mesmo visual (popup, opções e o botão "Baixar este vídeo"), clara ou escura conforme o sistema.
+
 ## 0.4.0 — 2026-11-05
 
 Visual novo, do zero:

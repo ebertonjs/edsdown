@@ -2138,6 +2138,20 @@ export component SettingsDialog inherits ThemedWindow {
                     HRow {
                         spacing: 8px;
                         Label {
+                            text: @tr("Theme");
+                        }
+                        ComboBox {
+                            width: 200px;
+                            model: [@tr("Dark"), @tr("Light")];
+                            current-index <=> root.theme;
+                        }
+                        Rectangle {
+                            horizontal-stretch: 1;
+                        }
+                    }
+                    HRow {
+                        spacing: 8px;
+                        Label {
                             text: @tr("Text size");
                         }
                         Slider {

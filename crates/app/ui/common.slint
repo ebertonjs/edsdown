@@ -5,10 +5,10 @@ import { Theme } from "theme.slint";
 import { Ico, Kinds, KindBadge, RoundBtn, Pill, Chip, Glass, SectionTitle, Bar } from "nl.slint";
 export { Theme, Ico, Kinds, KindBadge, RoundBtn, Pill, Chip, Glass, SectionTitle, Bar }
 // Inter, the font of NetNOC (SIL Open Font License, fonts/LICENSE-Inter-OFL.txt)
-import "fonts/Inter-400.ttf";
-import "fonts/Inter-500.ttf";
-import "fonts/Inter-600.ttf";
-import "fonts/Inter-700.ttf";
+import "fonts/IBMPlexSans-Regular.ttf";
+import "fonts/IBMPlexSans-Medium.ttf";
+import "fonts/IBMPlexSans-SemiBold.ttf";
+import "fonts/IBMPlexSans-Bold.ttf";
 
 export struct DownloadRow {
     id: int,
@@ -134,7 +134,7 @@ export component ThemedWindow inherits Window {
     }
     background: Theme.bg;
     default-font-size: 12px * Theme.font-scale;
-    default-font-family: Theme.font-family != "" ? Theme.font-family : Theme.latin ? "Inter" : "";
+    default-font-family: Theme.font-family != "" ? Theme.font-family : Theme.latin ? "IBM Plex Sans" : "";
     icon: @image-url("icon-window.png");
 }
 
@@ -698,11 +698,11 @@ export component MenuLabel inherits Rectangle {
 
 // The frame of every popup menu.
 export component MenuFrame inherits Rectangle {
-    border-radius: 10px;
-    background: Theme.surface-2;
+    border-radius: 8px;
+    background: Theme.dark ? Theme.surface-2 : Theme.surface;
     border-width: 1px;
     border-color: Theme.stroke-2;
     drop-shadow-blur: 18px;
-    drop-shadow-color: #00000080;
+    drop-shadow-color: Theme.shadow;
     drop-shadow-offset-y: 6px;
 }

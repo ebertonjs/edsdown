@@ -16,6 +16,29 @@ pub struct Part {
     pub key: Option<Key>,
     /// only these bytes of the address (#EXT-X-BYTERANGE): (offset, length)
     pub range: Option<(u64, u64)>,
+    /// its length in seconds (#EXTINF), 0 when the list does not say
+    pub duration: f64,
+}
+
+/// Only the parts that hold the time from `start` to `end` (seconds), and
+/// where the first one kept begins (to cut the joined parts at the right
+/// moment). Parts of unknown length are all kept.
+pub fn parts_for_clip(parts: Vec<Part>, start: f64, end: f64) -> (Vec<Part>, f64) {
+    if parts.iter().any(|p| p.duration <= 0.0) {
+        return (parts, 0.0);
+    }
+    let mut t = 0.0;
+    let mut first_at = None;
+    let mut kept = Vec::new();
+    for p in parts {
+        let (a, b) = (t, t + p.duration);
+        t = b;
+        if b > start && a < end {
+            first_at.get_or_insert(a);
+            kept.push(p);
+        }
+    }
+    (kept, first_at.unwrap_or(0.0))
 }
 
 #[derive(Debug, Default, PartialEq)]
@@ -118,6 +141,7 @@ pub fn parse_media(base: &str, text: &str) -> anyhow::Result<MediaPlaylist> {
     // #EXT-X-BYTERANGE for the next part, and where the last range of each
     // address ended (a range without "@offset" goes on from there)
     let mut next_range: Option<(u64, Option<u64>)> = None;
+    let mut next_duration = 0.0f64;
     let mut range_end: HashMap<String, u64> = HashMap::new();
     for line in text.lines().map(str::trim) {
         if line.is_empty() {
@@ -145,6 +169,8 @@ pub fn parse_media(base: &str, text: &str) -> anyhow::Result<MediaPlaylist> {
                 pl.init_url = Some(resolve(base, uri)?);
                 pl.init_range = a.get("BYTERANGE").and_then(|r| parse_byterange(r)).map(|(len, off)| (off.unwrap_or(0), len));
             }
+        } else if let Some(v) = line.strip_prefix("#EXTINF:") {
+            next_duration = v.split(',').next().and_then(|d| d.trim().parse::<f64>().ok()).filter(|d| d.is_finite() && *d > 0.0).unwrap_or(0.0);
         } else if let Some(v) = line.strip_prefix("#EXT-X-BYTERANGE:") {
             next_range = Some(parse_byterange(v).ok_or_else(|| anyhow!("the stream's list has a broken byte range"))?);
         } else if line.starts_with("#EXT-X-ENDLIST") {
@@ -164,11 +190,26 @@ pub fn parse_media(base: &str, text: &str) -> anyhow::Result<MediaPlaylist> {
                 sequence: seq,
                 key: key.clone(),
                 range,
+                duration: std::mem::take(&mut next_duration),
             });
             seq = seq.wrapping_add(1);
         }
     }
     Ok(pl)
+}
+
+#[cfg(test)]
+mod clip_tests {
+    use super::*;
+    #[test]
+    fn only_the_parts_of_a_clip() {
+        let m = "#EXTM3U\n#EXTINF:4,\na.ts\n#EXTINF:4,\nb.ts\n#EXTINF:4.5,\nc.ts\n#EXTINF:4,\nd.ts\n#EXT-X-ENDLIST\n";
+        let pl = parse_media("https://x/y/list.m3u8", m).unwrap();
+        assert_eq!(pl.parts[2].duration, 4.5);
+        let (kept, at) = parts_for_clip(pl.parts, 5.0, 9.0);
+        assert_eq!(kept.iter().map(|p| p.url.rsplit('/').next().unwrap()).collect::<Vec<_>>(), ["b.ts", "c.ts"]);
+        assert_eq!(at, 4.0);
+    }
 }
 
 #[cfg(test)]

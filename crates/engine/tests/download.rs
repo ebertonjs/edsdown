@@ -929,11 +929,25 @@ async fn hls_byte_ranges_after_a_redirect() {
         connections: 3,
         retries: 2,
         limiter: Arc::new(SpeedLimiter::new(0)),
+        clip: None,
     };
     let shared = Arc::new(Shared::new(build_client().unwrap(), SpeedLimiter::new(0)));
-    edsdown_engine::hls::run(shared, job, Arc::new(Progress::default()), CancellationToken::new()).await.unwrap();
+    edsdown_engine::hls::run(shared.clone(), job.clone_for_test(None), Arc::new(Progress::default()), CancellationToken::new()).await.unwrap();
     let got = std::fs::read(dir.join("out.mp4")).unwrap();
     assert!(got == *media, "the stream put together is the file ({} of {} bytes)", got.len(), media.len());
+    // "a part of the video" from 0:07 to 0:11: only the second part is
+    // fetched (after the start of the file), and it begins at 0:06
+    let job2 = edsdown_engine::hls::HlsJob {
+        output: dir.join("clip.mp4"),
+        temp_dir: dir.join("parts2"),
+        ..job.clone_for_test(Some((7.0, 11.0)))
+    };
+    let at = edsdown_engine::hls::run(shared, job2, Arc::new(Progress::default()), CancellationToken::new()).await.unwrap();
+    assert_eq!(at, 6.0);
+    let got = std::fs::read(dir.join("clip.mp4")).unwrap();
+    let mut want = media[..1000].to_vec();
+    want.extend_from_slice(&media[100_000..200_000]);
+    assert!(got == want, "only the part of the clip ({} bytes)", got.len());
     let _ = std::fs::remove_dir_all(&dir);
 }
 
